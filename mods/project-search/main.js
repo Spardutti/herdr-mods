@@ -1,12 +1,12 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { checking, closeOverlay, exec, props, spaces, theme } from "herdr";
+import { checking, closeOverlay, exec, knownAgents, props, spaces, theme } from "herdr";
 import { MAX_ROWS, listHeight, matchProjects, parseRepos, withCreateRow } from "./projects.js";
 import { createProject, openAgent, openTerminal } from "./open.js";
 
 const FIND = ["-c", "find ~/projects -maxdepth 4 -name .git -type d -prune 2>/dev/null"];
 
-/** Type to find a repo; Enter opens a terminal there, Ctrl+Enter starts Claude there. */
+/** Type to find a repo; Enter starts Claude there, Ctrl+Enter opens a terminal there. */
 export default class ProjectSearch extends View {
   init(_props, cx) {
     this.repos = null;
@@ -14,7 +14,7 @@ export default class ProjectSearch extends View {
     this.handle = cx.focus_handle();
     this.input = InputState.new({ placeholder: "Type a project name…" });
     this.input.on("change", (_e, cx) => { this.at = 0; cx.notify(); });
-    this.input.on("submit", (e) => this.go(this.matches()[this.at], Boolean(e?.secondary)));
+    this.input.on("submit", (e) => this.go(this.matches()[this.at], !e?.secondary));
     this.input.focus();
     if (checking()) return;
     cx.spawn(async (cx) => {
@@ -22,6 +22,10 @@ export default class ProjectSearch extends View {
       this.repos = r ? parseRepos(r.stdout) : [];
       this.failed = !r;
       cx.notify();
+    });
+    cx.spawn(async () => {
+      const list = await knownAgents({ on: "wsl" }).catch(() => []);
+      this.claude = list.find((a) => a.key === "claude" && a.installed)?.run;
     });
   }
 
@@ -33,9 +37,10 @@ export default class ProjectSearch extends View {
 
   go(project, agent) {
     if (!project) return;
+    const claude = agent ? this.claude ?? ["claude"] : null;
     closeOverlay(props().overlay);
-    if (project.create) createProject(project.name, agent);
-    else if (agent) openAgent(project, spaces());
+    if (project.create) createProject(project.name, claude);
+    else if (agent) openAgent(project, spaces(), claude);
     else openTerminal(project, spaces());
   }
 
@@ -43,18 +48,18 @@ export default class ProjectSearch extends View {
     const on = i === this.at;
     if (p.create) return this.createRow(p, on, t);
     return h_flex().id(`repo-${p.path}`).h(44).px(10).gap(10).items_center().rounded(6).cursor_pointer()
-      .when(on, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover)).on_click(() => this.go(p, false))
+      .when(on, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover)).on_click(() => this.go(p, true))
       .child(div().flex_1().min_w(0).child(div().text_color(t.foreground).truncate().child(p.name))
         .child(div().text_size(11).text_color(t.dim).truncate().child(p.path)))
-      .when(on, (el) => el.child(div().text_size(11).text_color(t.dim).child("Enter terminal · Ctrl+Enter Claude")));
+      .when(on, (el) => el.child(div().text_size(11).text_color(t.dim).child("Enter Claude · Ctrl+Enter terminal")));
   }
 
   createRow(p, on, t) {
     return h_flex().id("create-project").h(44).px(10).gap(10).items_center().rounded(6).cursor_pointer()
-      .when(on, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover)).on_click(() => this.go(p, false))
+      .when(on, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover)).on_click(() => this.go(p, true))
       .child(div().flex_1().min_w(0).child(div().text_color(t.accent).truncate().child(`Create ${p.name}`))
         .child(div().text_size(11).text_color(t.dim).truncate().child(`~/projects/${p.name} · git init, branch main`)))
-      .when(on, (el) => el.child(div().text_size(11).text_color(t.dim).child("Enter terminal · Ctrl+Enter Claude")));
+      .when(on, (el) => el.child(div().text_size(11).text_color(t.dim).child("Enter Claude · Ctrl+Enter terminal")));
   }
 
   status(t, list) {
