@@ -79,3 +79,24 @@ test('a docker stop skips a watch whose folder cannot be read', async () => {
 
   expect(existsSync(`${dir}/killed`)).toBe(false)
 })
+
+test('a docker stop kills a watch of its stack whose worktree was deleted', async () => {
+  const { execFileSync, spawn } = await import('node:child_process')
+  const { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs')
+  const dir = mkdtempSync('/tmp/dev-apps-test-'), bin = `${dir}/bin`, gone = `${dir}/gone`
+  mkdirSync(bin)
+  mkdirSync(gone)
+  const old = spawn('sleep', ['30'], { cwd: gone, env: { ...process.env, COMPOSE_PROJECT_NAME: 'shop-stack' } })
+  rmSync(gone, { recursive: true })
+  for (const [name, body] of [['pgrep', `echo ${old.pid}`], ['kill', `touch ${dir}/killed`], ['docker', 'true'], ['timeout', 'true']]) {
+    writeFileSync(`${bin}/${name}`, `#!/bin/sh\n${body}\n`)
+    chmodSync(`${bin}/${name}`, 0o755)
+  }
+  const argv = stopCommand('shop', { kind: 'docker', watch: true }, 'shop-stack')
+  const env = { ...process.env, HOME: dir, PATH: `${bin}:${process.env.PATH}` }
+
+  execFileSync('sh', ['-c', script(argv).replaceAll('kill -TERM', `${bin}/kill`), 'sh', 'shop', 'shop-stack'], { cwd: new URL('.', import.meta.url).pathname, env })
+  old.kill()
+
+  expect(existsSync(`${dir}/killed`)).toBe(true)
+})
