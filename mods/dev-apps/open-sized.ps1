@@ -1,4 +1,4 @@
-param([string]$Url, [int]$Width, [int]$Height)
+param([string]$Url, [int]$Width, [int]$Height, [string]$ChromeProfile)
 Add-Type @"
 using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
 public static class Win {
@@ -20,7 +20,8 @@ public static class Win {
 }
 "@
 $before = [Win]::ChromeWindows()
-Start-Process "C:\Program Files\Google\Chrome\Application\chrome.exe" "--new-window $Url"
+$open = if ($ChromeProfile) { "--profile-directory=`"$ChromeProfile`" --new-window $Url" } else { "--new-window $Url" }
+Start-Process "C:\Program Files\Google\Chrome\Application\chrome.exe" $open
 for ($i = 0; $i -lt 50; $i++) {
   Start-Sleep -Milliseconds 100
   $new = [Win]::ChromeWindows() | Where-Object { $before -notcontains $_ }
