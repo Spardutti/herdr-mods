@@ -22,8 +22,9 @@ const detached = (script, ...args) => ["systemd-run", "--user", "--quiet", "--co
 
 const COMMON_DIR = "git rev-parse --path-format=absolute --git-common-dir 2>/dev/null";
 
-// Every watch started in any checkout of this repo, by anyone: a pid file loses track once a second watch dies on the lock.
-const KILL_WATCHES = `c=$(${COMMON_DIR}); for p in $(pgrep -f "^docker compose watch"); do d=$(readlink /proc/$p/cwd) && [ -n "$d" ] || continue; [ "$d" = "$(pwd -P)" ] || { [ -n "$c" ] && [ "$(cd "$d" 2>/dev/null && ${COMMON_DIR})" = "$c" ]; } || continue; kill -TERM "-$p" 2>/dev/null || kill -TERM "$p"; timeout 10 tail --pid="$p" -f /dev/null; done`;
+// Every watch of this stack or started in any checkout of this repo: a pid file loses track once a second watch dies on the lock,
+// and a deleted worktree's watch is known only by its stack name.
+const KILL_WATCHES = `c=$(${COMMON_DIR}); for p in $(pgrep -f "^docker compose watch"); do d=$(readlink /proc/$p/cwd) && [ -n "$d" ] || continue; { [ -n "$2" ] && tr '\\0' '\\n' < /proc/$p/environ 2>/dev/null | grep -qxF "COMPOSE_PROJECT_NAME=$2"; } || [ "$d" = "$(pwd -P)" ] || { [ -n "$c" ] && [ "$(cd "$d" 2>/dev/null && ${COMMON_DIR})" = "$c" ]; } || continue; kill -TERM "-$p" 2>/dev/null || kill -TERM "$p"; timeout 10 tail --pid="$p" -f /dev/null; done`;
 
 const NAMED = '[ -z "$2" ] || export COMPOSE_PROJECT_NAME="$2"; ';
 

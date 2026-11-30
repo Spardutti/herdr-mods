@@ -2,11 +2,11 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { checking, closeOverlay, exec, knownAgents, props, spaces, theme } from "herdr";
 import { MAX_ROWS, listHeight, matchProjects, parseRepos, withCreateRow } from "./projects.js";
-import { createProject, openAgent, openTerminal } from "./open.js";
+import { createProject, openAgent, openTerminal, openWorktree } from "./open.js";
 
 const FIND = ["-c", "find ~/projects -maxdepth 4 -name .git -type d -prune 2>/dev/null"];
 
-/** Type to find a repo; Enter starts Claude there, Ctrl+Enter opens a terminal there. */
+/** Type to find a repo; Enter starts Claude there, Ctrl+Enter opens a terminal, Shift+Enter a new worktree with Claude. */
 export default class ProjectSearch extends View {
   init(_props, cx) {
     this.repos = null;
@@ -14,7 +14,7 @@ export default class ProjectSearch extends View {
     this.handle = cx.focus_handle();
     this.input = InputState.new({ placeholder: "Type a project name…" });
     this.input.on("change", (_e, cx) => { this.at = 0; cx.notify(); });
-    this.input.on("submit", (e) => this.go(this.matches()[this.at], !e?.secondary));
+    this.input.on("submit", (e) => (e?.shift ? this.worktree(this.matches()[this.at]) : this.go(this.matches()[this.at], !e?.secondary)));
     this.input.focus();
     if (checking()) return;
     cx.spawn(async (cx) => {
@@ -44,6 +44,12 @@ export default class ProjectSearch extends View {
     else openTerminal(project, spaces());
   }
 
+  worktree(project) {
+    if (!project || project.create) return;
+    closeOverlay(props().overlay);
+    openWorktree(project, this.claude ?? ["claude"]);
+  }
+
   row(p, i, t) {
     const on = i === this.at;
     if (p.create) return this.createRow(p, on, t);
@@ -51,7 +57,7 @@ export default class ProjectSearch extends View {
       .when(on, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover)).on_click(() => this.go(p, true))
       .child(div().flex_1().min_w(0).child(div().text_color(t.foreground).truncate().child(p.name))
         .child(div().text_size(11).text_color(t.dim).truncate().child(p.path)))
-      .when(on, (el) => el.child(div().text_size(11).text_color(t.dim).child("Enter Claude · Ctrl+Enter terminal")));
+      .when(on, (el) => el.child(div().text_size(11).text_color(t.dim).child("Enter Claude · Ctrl+Enter terminal · Shift+Enter worktree")));
   }
 
   createRow(p, on, t) {

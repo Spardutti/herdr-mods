@@ -216,6 +216,7 @@ Switch to it with `ctrl-shift-l`. Merge `mods/agent-board/keys.json` into yours 
 
 A pop-up listing every git repo under `~/projects` on the `wsl` machine (up to 4 folders deep). Type to filter.
 **Enter** or a click starts Claude Code there, **Ctrl+Enter** opens a terminal there: in the project's open space, or in a new one.
+**Shift+Enter** opens the New worktree dialog for that project (`mods/worktree-dev`); Claude starts in the new worktree.
 Type a name no repo has, like `my-app`, and the last row is **Create my-app**: it runs `git init -b main ~/projects/my-app` and opens it the same way.
 
 ## resume
