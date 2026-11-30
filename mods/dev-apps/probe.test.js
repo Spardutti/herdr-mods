@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { appUrl, loadProject, pollProject, startProject, stopProject } from "./probe.js";
-import { COMPOSE_PS, COMPOSE_SERVICES, LISTENING, READ_REGISTRY, startCommands, stopCommand } from "./commands.js";
+import { COMPOSE_CONFIG, COMPOSE_PS, COMPOSE_SERVICES, LISTENING, READ_REGISTRY, copyEnvFiles, startCommands, stopCommand } from "./commands.js";
 
 const ROOT = "/home/me/shadowboard";
 const COMPOSE = "services:\n  web:\n    ports:\n      - 6004:3000\n";
@@ -31,7 +31,7 @@ test("loadProject finds the project's browser apps and its docker launcher", asy
   const { sh, read } = shadowboard();
 
   const services = [{ name: "web", state: "stopped" }, { name: "db", state: "stopped" }];
-  assert.deepEqual(await loadProject(sh, read, `${ROOT}/src`), project({ services, startedAt: undefined, stoppingAt: undefined }));
+  assert.deepEqual(await loadProject(sh, read, `${ROOT}/src`), project({ mainRoot: ROOT, composeName: undefined, services, runningFrom: undefined, startedAt: undefined, stoppingAt: undefined }));
 });
 
 test("loadProject reports an app that is already listening", async () => {
@@ -94,4 +94,43 @@ test("appUrl builds a localhost link from the app's port", () => {
 
 test("appUrl refuses a port that is not a whole number in range", () => {
   assert.deepEqual([appUrl({ port: 70000 }), appUrl({ port: "6004/evil" })], [null, null]);
+});
+
+test("loadProject in a worktree aims compose at the main checkout's stack", async () => {
+  const { sh } = shadowboard({ "git rev-parse --show-toplevel": "/wt/feats\n", [COMPOSE_CONFIG.join(" ")]: '{"name":"shadowboard"}' });
+  const read = async (path) => (path === "/wt/feats/compose.yaml" ? COMPOSE : null);
+
+  const loaded = await loadProject(sh, read, "/wt/feats");
+
+  assert.deepEqual([loaded.root, loaded.mainRoot, loaded.composeName], ["/wt/feats", ROOT, "shadowboard"]);
+});
+
+test("pollProject reports which checkout the running stack came from", async () => {
+  const ps = '{"Service":"web","State":"running","Labels":"com.docker.compose.project.working_dir=/wt/feats"}';
+  const { sh } = machine({ "docker compose -p shadowboard ps -a --format json": ps });
+
+  assert.equal((await pollProject(sh, project({ composeName: "shadowboard" }), 10)).runningFrom, "/wt/feats");
+});
+
+test("startProject in a worktree copies the env files first, then starts the main stack", async () => {
+  const { sh, ran } = shadowboard();
+
+  await startProject(sh, project({ root: "/wt/feats", mainRoot: ROOT, composeName: "shadowboard" }), 1000);
+
+  assert.deepEqual([ran[0], ran.at(-1)], [copyEnvFiles(ROOT), startCommands("shadowboard", { kind: "docker", watch: false }, "shadowboard")[0]]);
+});
+
+test("startProject in the main checkout copies no env files", async () => {
+  const { sh, ran } = shadowboard();
+
+  await startProject(sh, project({ mainRoot: ROOT }), 1000);
+
+  assert.equal(ran.some((argv) => argv.includes(ROOT) && argv[0] === "sh"), false);
+});
+
+test("pollProject keeps a branch swap pending while the old checkout still runs", async () => {
+  const ps = '{"Service":"web","State":"running","Labels":"com.docker.compose.project.working_dir=/main"}';
+  const { sh } = machine({ [LISTENING.join(" ")]: "LISTEN 0 4096 0.0.0.0:6004 0.0.0.0:*", [COMPOSE_PS.join(" ")]: ps });
+
+  assert.equal((await pollProject(sh, project({ root: "/wt/notes", startedAt: 5 }), 10)).startedAt, 5);
 });

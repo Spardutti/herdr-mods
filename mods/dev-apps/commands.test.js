@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { expect } from "../../test-support/expect.js";
 
-import { lastError, startCommands, stopCommand } from './commands.js'
+import { copyEnvFiles, lastError, named, startCommands, stopCommand } from './commands.js'
 
 const script = (argv) => argv?.[argv.indexOf('-c') + 1] ?? ''
 const OUTSIDE_HERDR = ['systemd-run', '--user', '--quiet', '--collect', '--same-dir', '-E', 'PATH', 'sh', '-c']
@@ -43,4 +43,22 @@ test('a docker project reads its error line from docker.log', () => {
 
 test('a node project reads its error line from each script log', () => {
   expect(lastError('shop', { kind: 'node', manager: 'npm', scripts: ['dev', 'admin'] }).slice(4)).toEqual(['shop', 'dev.log', 'admin.log'])
+})
+
+test('a named compose command aims at that stack', () => {
+  expect([named(['docker', 'compose', 'ps'], 'shop'), named(['docker', 'compose', 'ps'], undefined)])
+    .toEqual([['docker', 'compose', '-p', 'shop', 'ps'], ['docker', 'compose', 'ps']])
+})
+
+test('a docker start passes the stack name as an argument, never inside the script', () => {
+  const argv = startCommands('shop', { kind: 'docker', watch: true }, 'shadowboard')[0]
+  expect([argv.slice(-3), script(argv).includes('shadowboard')]).toEqual([['sh', 'shop', 'shadowboard'], false])
+})
+
+test('a docker watch start also stops watches in other checkouts of the same repo', () => {
+  expect(script(startCommands('shop', { kind: 'docker', watch: true })[0]).includes('--git-common-dir')).toBe(true)
+})
+
+test('copying env files passes the main checkout as an argument', () => {
+  expect(copyEnvFiles('/home/me/shop').slice(-2)).toEqual(['sh', '/home/me/shop'])
 })

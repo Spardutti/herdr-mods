@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { expect } from "../../test-support/expect.js";
 
-import { isAnyDown, isAnyUp, serviceNames, servicesOf } from './containers.js'
+import { composeNameOf, isAnyDown, isAnyUp, runningFrom, serviceNames, servicesOf } from './containers.js'
 
 const row = (Service, State, more = {}) =>
   JSON.stringify({ Service, State, Health: '', ExitCode: 0, ...more })
@@ -81,4 +81,34 @@ test('a stray line that is not JSON keeps the other containers', () => {
 
 test('the service list drops blank lines', () => {
   expect(serviceNames('web\ndb\n\n')).toEqual(['web', 'db'])
+})
+
+test('runningFrom reads the folder a running container was started from', () => {
+  const ps = [
+    row('db', 'exited', { Labels: 'com.docker.compose.project.working_dir=/old,x=1' }),
+    row('app', 'running', { Labels: 'a=1,com.docker.compose.project.working_dir=/wt/feats,b=2' }),
+  ].join('\n')
+
+  expect(runningFrom(ps)).toBe('/wt/feats')
+})
+
+test('runningFrom with nothing running is undefined', () => {
+  expect(runningFrom(row('app', 'exited', { Labels: 'com.docker.compose.project.working_dir=/wt' }))).toBe(undefined)
+})
+
+test('composeNameOf reads the stack name from compose config', () => {
+  expect(composeNameOf('{"name":"shadowboard","services":{}}')).toBe('shadowboard')
+})
+
+test('composeNameOf refuses a name compose would not allow, or broken output', () => {
+  expect([composeNameOf('{"name":"x; rm -rf /"}'), composeNameOf('nope'), composeNameOf(undefined)]).toEqual([undefined, undefined, undefined])
+})
+
+test('runningFrom after a swap reads the newest container, not the untouched database', () => {
+  const ps = [
+    row('db', 'running', { CreatedAt: '2026-11-26 08:38:24', Labels: 'com.docker.compose.project.working_dir=/main' }),
+    row('app', 'running', { CreatedAt: '2026-11-30 09:10:00', Labels: 'com.docker.compose.project.working_dir=/wt/notes' }),
+  ].join('\n')
+
+  expect(runningFrom(ps)).toBe('/wt/notes')
 })
