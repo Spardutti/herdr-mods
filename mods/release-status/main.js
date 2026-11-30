@@ -3,6 +3,7 @@ import { v_flex, h_flex } from "gpui-base";
 import { checking, exec, focused, panes, spaces, theme } from "herdr";
 import { BASE, releaseStatus } from "./release.js";
 import { newReads } from "./reads.js";
+import { REV_PARSE, worktreeInfo } from "./worktree.js";
 
 // The focused space's folder and machine, as Herdr's changes mod finds them.
 function location() {
@@ -34,8 +35,8 @@ export default class ReleaseStatus extends View {
         const r = await exec("git", ["--no-optional-locks", ...args], { cwd, on }).catch(() => null);
         return r?.code === 0 ? r.stdout : undefined;
       };
-      const status = await releaseStatus(git);
-      if (this.reads.finish(seen)) this.status = status;
+      const [status, place] = await Promise.all([releaseStatus(git), git(REV_PARSE)]);
+      if (this.reads.finish(seen)) this.status = { ...status, worktree: place ? worktreeInfo(place) : null };
       cx.notify();
     });
   }
@@ -73,14 +74,20 @@ export default class ReleaseStatus extends View {
       .when(behind > 0, (el) => el.child(this.note(`${BASE} has ${plural(behind, "commit")} ${from} lacks: merge ${BASE} into ${from}.`, t.blocked)));
   }
 
+  header(name, t) {
+    const branch = this.status?.branch, w = this.status?.worktree;
+    const pill = (text) => div().flex_none().px(8).rounded(10).text_size(12).truncate().child(text);
+    return h_flex().gap(8).items_center()
+      .child(div().text_size(16).font_semibold().text_color(t.foreground).truncate().child(w ? w.repo : name))
+      .when(Boolean(w), (el) => el.child(pill(`⑂ WORKTREE ${w.branch}`).font_bold().bg(t.ansi5).text_color(t.background)))
+      .when(!w && Boolean(branch), (el) => el.child(pill(branch).bg(t.raised).text_color(t.muted)));
+  }
+
   render(cx) {
     const t = theme(), { cwd, on, name } = location();
     if (JSON.stringify([cwd, on]) !== this.key && !checking()) this.refresh(cx);
-    const branch = this.status?.branch;
     return v_flex().size_full().min_h(0).bg(t.chrome).px(16).pt(14).gap(14).text_size(13).overflow_y_scrollbar()
-      .child(h_flex().gap(8).items_center()
-        .child(div().text_size(16).font_semibold().text_color(t.foreground).truncate().child(name))
-        .when(Boolean(branch), (el) => el.child(div().flex_none().px(8).rounded(10).bg(t.raised).text_size(12).text_color(t.muted).child(branch))))
+      .child(this.header(name, t))
       .child(v_flex().gap(8)
         .child(div().text_size(11).font_bold().text_color(t.dim).child("RELEASE"))
         .child(this.body(t)));
