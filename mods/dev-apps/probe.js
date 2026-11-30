@@ -1,5 +1,5 @@
 import { COMPOSE_CONFIG, COMPOSE_PS, COMPOSE_SERVICES, LISTENING, READ_REGISTRY, copyEnvFiles, lastError, named, startCommands, stopCommand } from "./commands.js";
-import { composeNameOf, isAnyUp, runningFrom, serviceNames, servicesOf } from "./containers.js";
+import { composeNameOf, folderComposeName, isAnyUp, runningFrom, serviceNames, servicesOf } from "./containers.js";
 import { COMPOSE_FILES, launcherFor } from "./launch.js";
 import { mainRootOf, projectName } from "./project.js";
 import { browserApps } from "./registry.js";
@@ -27,10 +27,12 @@ export async function loadProject(sh, read, cwd) {
   const name = projectName(commonDir, cwd);
   const apps = browserApps((await sh(READ_REGISTRY)) ?? "", name);
   if (!apps.length) return null;
-  const launcher = launcherFor(await sourcesOf(sh, read, root), apps.map((app) => app.port));
-  const project = { name, root, mainRoot: mainRootOf(commonDir), apps, launcher, listening: [] };
+  const mainRoot = mainRootOf(commonDir), sources = await sourcesOf(sh, read, root);
+  if (sources.env === undefined && mainRoot) sources.env = (await read(`${mainRoot}/.env`)) ?? undefined;
+  const launcher = launcherFor(sources, apps.map((app) => app.port));
+  const project = { name, root, mainRoot, apps, launcher, listening: [] };
   if (launcher?.kind !== "docker") return pollProject(sh, project, Date.now());
-  const composeName = composeNameOf(await sh(COMPOSE_CONFIG, project.mainRoot ?? root));
+  const composeName = composeNameOf(await sh(COMPOSE_CONFIG, mainRoot ?? root)) ?? folderComposeName(mainRoot);
   return pollProject(sh, { ...project, composeName, serviceNames: serviceNames(await sh(named(COMPOSE_SERVICES, composeName), root)) }, Date.now());
 }
 

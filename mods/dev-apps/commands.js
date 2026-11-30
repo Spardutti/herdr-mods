@@ -23,11 +23,11 @@ const detached = (script, ...args) => ["systemd-run", "--user", "--quiet", "--co
 const COMMON_DIR = "git rev-parse --path-format=absolute --git-common-dir 2>/dev/null";
 
 // Every watch started in any checkout of this repo, by anyone: a pid file loses track once a second watch dies on the lock.
-const KILL_WATCHES = `c=$(${COMMON_DIR}); for p in $(pgrep -f "^docker compose watch"); do d=$(readlink /proc/$p/cwd); [ "$d" = "$(pwd -P)" ] || { [ -n "$c" ] && [ "$(cd "$d" 2>/dev/null && ${COMMON_DIR})" = "$c" ]; } || continue; kill -TERM "-$p" 2>/dev/null || kill -TERM "$p"; timeout 10 tail --pid="$p" -f /dev/null; done`;
+const KILL_WATCHES = `c=$(${COMMON_DIR}); for p in $(pgrep -f "^docker compose watch"); do d=$(readlink /proc/$p/cwd) && [ -n "$d" ] || continue; [ "$d" = "$(pwd -P)" ] || { [ -n "$c" ] && [ "$(cd "$d" 2>/dev/null && ${COMMON_DIR})" = "$c" ]; } || continue; kill -TERM "-$p" 2>/dev/null || kill -TERM "$p"; timeout 10 tail --pid="$p" -f /dev/null; done`;
 
 const NAMED = '[ -z "$2" ] || export COMPOSE_PROJECT_NAME="$2"; ';
 
-const composeUp = `${NAMED}exec > ${CACHE}/docker.log 2>&1 < /dev/null && exec docker compose up -d`;
+const composeUp = `${NAMED}exec > ${CACHE}/docker.log 2>&1 < /dev/null && exec docker compose up -d --build`;
 
 // The old watch goes before the log is emptied, or its shutdown lines land in the new log.
 const composeWatch = `${NAMED}exec > /dev/null 2>&1 < /dev/null && ${KILL_WATCHES}; exec > ${CACHE}/docker.log 2>&1 && exec docker compose watch`;

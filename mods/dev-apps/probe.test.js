@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { appUrl, loadProject, pollProject, startProject, stopProject } from "./probe.js";
-import { COMPOSE_CONFIG, COMPOSE_PS, COMPOSE_SERVICES, LISTENING, READ_REGISTRY, copyEnvFiles, startCommands, stopCommand } from "./commands.js";
+import { COMPOSE_CONFIG, COMPOSE_PS, COMPOSE_SERVICES, LISTENING, READ_REGISTRY, copyEnvFiles, named, startCommands, stopCommand } from "./commands.js";
 
 const ROOT = "/home/me/shadowboard";
 const COMPOSE = "services:\n  web:\n    ports:\n      - 6004:3000\n";
@@ -19,6 +19,7 @@ const shadowboard = (more = {}) => machine({
   [READ_REGISTRY.join(" ")]: "6004\tshadowboard\tweb\n5432\tshadowboard\tpostgres\n",
   "ls -A": "compose.yaml\n.env\n",
   [COMPOSE_SERVICES.join(" ")]: "web\ndb\n",
+  [named(COMPOSE_SERVICES, "shadowboard").join(" ")]: "web\ndb\n",
   ...more,
 }, { [`${ROOT}/compose.yaml`]: COMPOSE });
 
@@ -31,7 +32,7 @@ test("loadProject finds the project's browser apps and its docker launcher", asy
   const { sh, read } = shadowboard();
 
   const services = [{ name: "web", state: "stopped" }, { name: "db", state: "stopped" }];
-  assert.deepEqual(await loadProject(sh, read, `${ROOT}/src`), project({ mainRoot: ROOT, composeName: undefined, services, runningFrom: undefined, startedAt: undefined, stoppingAt: undefined }));
+  assert.deepEqual(await loadProject(sh, read, `${ROOT}/src`), project({ mainRoot: ROOT, composeName: "shadowboard", services, runningFrom: undefined, startedAt: undefined, stoppingAt: undefined }));
 });
 
 test("loadProject reports an app that is already listening", async () => {
@@ -133,4 +134,21 @@ test("pollProject keeps a branch swap pending while the old checkout still runs"
   const { sh } = machine({ [LISTENING.join(" ")]: "LISTEN 0 4096 0.0.0.0:6004 0.0.0.0:*", [COMPOSE_PS.join(" ")]: ps });
 
   assert.equal((await pollProject(sh, project({ root: "/wt/notes", startedAt: 5 }), 10)).startedAt, 5);
+});
+
+test("loadProject in a new worktree reads its ports from the main checkout's .env", async () => {
+  const { sh } = shadowboard({ "git rev-parse --show-toplevel": "/wt/feats\n", "ls -A": "compose.yaml\n" });
+  const files = { "/wt/feats/compose.yaml": "services:\n  web:\n    ports:\n      - ${WEB_PORT}:3000\n", [`${ROOT}/.env`]: "WEB_PORT=6004\n" };
+
+  const loaded = await loadProject(sh, async (path) => files[path] ?? null, "/wt/feats");
+
+  assert.deepEqual(loaded.launcher, { kind: "docker", watch: false });
+});
+
+test("loadProject names the stack after the main checkout when compose config fails there", async () => {
+  const { sh } = shadowboard({ "git rev-parse --show-toplevel": "/wt/feats\n" });
+
+  const loaded = await loadProject(sh, async (path) => (path === "/wt/feats/compose.yaml" ? COMPOSE : null), "/wt/feats");
+
+  assert.equal(loaded.composeName, "shadowboard");
 });

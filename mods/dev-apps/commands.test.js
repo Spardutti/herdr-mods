@@ -27,10 +27,6 @@ test('a docker watch start empties its log only after the old watch is gone', ()
   expect(started.indexOf('kill -TERM') < started.indexOf('> "$HOME/.cache/dev-apps/$1"/docker.log')).toBe(true)
 })
 
-test('a docker project without develop.watch starts with compose up -d', () => {
-  expect(script(startCommands('shop', { kind: 'docker', watch: false })[0]).endsWith('exec docker compose up -d')).toBe(true)
-})
-
 test('stopping a docker project kills the watch before compose down', () => {
   const stopped = script(stopCommand('shop', { kind: 'docker', watch: true }))
   const [kill, down] = [stopped.indexOf('kill -TERM'), stopped.indexOf('docker compose down')]
@@ -61,4 +57,25 @@ test('a docker watch start also stops watches in other checkouts of the same rep
 
 test('copying env files passes the main checkout as an argument', () => {
   expect(copyEnvFiles('/home/me/shop').slice(-2)).toEqual(['sh', '/home/me/shop'])
+})
+
+test('a docker start without watch rebuilds, so a worktree runs its own code', () => {
+  expect(script(startCommands('shop', { kind: 'docker', watch: false })[0]).endsWith('exec docker compose up -d --build')).toBe(true)
+})
+
+test('a docker stop skips a watch whose folder cannot be read', async () => {
+  const { execFileSync } = await import('node:child_process')
+  const { chmodSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } = await import('node:fs')
+  const dir = mkdtempSync('/tmp/dev-apps-test-'), bin = `${dir}/bin`
+  mkdirSync(bin)
+  for (const [name, body] of [['pgrep', 'echo 999999999'], ['kill', `touch ${dir}/killed`], ['docker', 'true'], ['timeout', 'true']]) {
+    writeFileSync(`${bin}/${name}`, `#!/bin/sh\n${body}\n`)
+    chmodSync(`${bin}/${name}`, 0o755)
+  }
+  const argv = stopCommand('shop', { kind: 'docker', watch: true })
+  const env = { ...process.env, HOME: dir, PATH: `${bin}:${process.env.PATH}` }
+
+  execFileSync('sh', ['-c', script(argv).replaceAll('kill -TERM', `${bin}/kill`), 'sh', 'shop', ''], { cwd: new URL('.', import.meta.url).pathname, env })
+
+  expect(existsSync(`${dir}/killed`)).toBe(false)
 })

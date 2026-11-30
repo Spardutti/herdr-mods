@@ -48,13 +48,16 @@ const WORKING_DIR = /com\.docker\.compose\.project\.working_dir=([^,]*)/;
 
 // The newest container wins: a swap only recreates what changed, so the database keeps its old folder.
 export function runningFrom(ps) {
-  const rows = ps.split("\n").filter((line) => line.trim()).flatMap(rowsOf).filter((row) => row.State === "running");
+  const rows = ps.split("\n").filter((line) => line.trim()).flatMap(rowsOf).filter((row) => row.State === "running" && !row.Labels?.includes("com.docker.compose.oneoff=True"));
   const newest = rows.sort((a, b) => String(b.CreatedAt ?? "").localeCompare(String(a.CreatedAt ?? "")));
   return newest.map((row) => WORKING_DIR.exec(row.Labels ?? "")?.[1]).find(Boolean);
 }
 
 // Compose itself only allows these characters in a project name.
 const COMPOSE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
+
+// How compose names a project after its folder when nothing else names it.
+export const folderComposeName = (folder = "") => folder.split("/").pop().toLowerCase().replace(/[^a-z0-9_-]/g, "").replace(/^[_-]+/, "") || undefined;
 
 export function composeNameOf(config) {
   try {

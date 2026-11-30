@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { expect } from "../../test-support/expect.js";
 
-import { composeNameOf, isAnyDown, isAnyUp, runningFrom, serviceNames, servicesOf } from './containers.js'
+import { composeNameOf, folderComposeName, isAnyDown, isAnyUp, runningFrom, serviceNames, servicesOf } from './containers.js'
 
 const row = (Service, State, more = {}) =>
   JSON.stringify({ Service, State, Health: '', ExitCode: 0, ...more })
@@ -111,4 +111,17 @@ test('runningFrom after a swap reads the newest container, not the untouched dat
   ].join('\n')
 
   expect(runningFrom(ps)).toBe('/wt/notes')
+})
+
+test('runningFrom ignores a one-off container run from another checkout', () => {
+  const ps = [
+    row('app', 'running', { CreatedAt: '2026-11-30 09:00:00', Labels: 'com.docker.compose.project.working_dir=/wt/feats' }),
+    row('app', 'running', { CreatedAt: '2026-11-30 10:00:00', Labels: 'com.docker.compose.oneoff=True,com.docker.compose.project.working_dir=/main' }),
+  ].join('\n')
+
+  expect(runningFrom(ps)).toBe('/wt/feats')
+})
+
+test('folderComposeName names a stack the way compose does from its folder', () => {
+  expect([folderComposeName('/home/me/My.Shop'), folderComposeName(undefined)]).toEqual(['myshop', undefined])
 })
