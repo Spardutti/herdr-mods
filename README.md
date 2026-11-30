@@ -5,7 +5,7 @@ Mods for the [Herdr](https://herdr.dev) desktop app, plus two helpers for runnin
 | Part | What it does | Runs on |
 | --- | --- | --- |
 | [`agents-status`](#agents-status) | The Agents list grouped by what needs you: **Needs you**, **Working**, **Idle**. F8 jumps to the top one. | any |
-| [`release-status`](#release-status) | What's waiting on the dev branch to go to `main`, for the space you're in. | any |
+| [`release-status`](#release-status) | What's waiting on the dev branch to go to `main`, for the space you're in. In a worktree its header shows the project and a purple **WORKTREE** pill. | any |
 | [`dev-apps`](#dev-apps) | The space's browser apps: running or not, a link, Start and Stop. | Linux or WSL spaces with systemd |
 | [`blocked-run`](#blocked-run) | Commands auto mode blocked, or Claude asked you to run, with a **Run it** button. | Linux or WSL spaces |
 | [`demo-board`](#demo-board) | A per-project board of what to show at the next demo: Claude adds steps on each PR, you approve them and take notes. | Linux or WSL spaces |
@@ -193,6 +193,9 @@ A layout with no left sidebar. Each running agent is a card that keeps its place
 Click a card, or move to it with the arrow keys and press Enter, to open its chat with your tabs and right column. **← Board** takes you back.
 Each card has **+ Agent** (Claude Code in a new tab of that space; on a worktree card, in the repo's main checkout) and **+ Agent in worktree** (a copy of Herdr's New worktree dialog, `mods/worktree-dev`, then Claude there; a new branch starts from `dev`, else `develop`, `main` or `master`, fetched from origin first).
 The bar on top filters the cards by status and holds the project search.
+A project's cards sit side by side, its main checkout first; a worktree card has a purple **WORKTREE** chip, and its pill in the top strip a purple **⑂ WT**.
+
+Its `claude/merge-develop` folder is a Claude skill: copy it to `~/.claude/skills/merge-develop/` (not the test). In a worktree, tell Claude "merge to develop": it rebases the branch onto your local `develop`, then fast-forwards `develop` to it. Nothing is pushed, and you keep working in the same worktree, now level with `develop`.
 
 Install `mods/agent-board`, `mods/project-search` and `mods/worktree-dev`, then copy `layouts/agent-board.json` into `~/.config/herdr-app/layouts/`.
 Switch to it with `ctrl-shift-l`. Merge `mods/agent-board/keys.json` into yours for its keys there: `f1` goes back to the board, `ctrl-k` opens the project search, `ctrl-p` finds an open agent (type, ↑/↓, Enter), `f9` / `f10` or `alt-left` / `alt-right` open the previous / next card's chat, `f8` or `alt-down` the first one that needs you, and `alt-up` closes the open agent like its chip's ✕. Both ask first, with ←/→ to choose; in a worktree the question also offers removing the worktree. Its right column is the one from this repo's mods; change it in the layout to fit yours.
