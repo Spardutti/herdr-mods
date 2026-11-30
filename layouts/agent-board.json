@@ -94,6 +94,14 @@
                   },
                   "floating": [
                     {
+                      "id": "crowdtime",
+                      "content": {
+                        "mod": "crowdtime"
+                      },
+                      "edge": "top",
+                      "align": "center"
+                    },
+                    {
                       "id": "todos-count",
                       "content": {
                         "mod": "todos",
