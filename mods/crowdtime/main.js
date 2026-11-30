@@ -52,12 +52,13 @@ export default class CrowdTime extends View {
   }
 
   timer(entry, ran, t) {
-    const text = this.busy ? "…" : entry ? `${entry.project_name} · ${clock(ran)}` : "Start timer";
+    const text = this.busy ? "…" : entry ? entry.project_name : "Start timer";
     return h_flex().id("ct-timer").gap(6).items_center().cursor_pointer()
       .on_click((_e, cx) => this.toggle(cx))
       .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openPicker(); })
       .child(div().size(8).rounded(4).bg(entry ? t.working : t.idle))
       .child(div().text_size(12).font_semibold().text_color(t.foreground).child(text))
+      .when(Boolean(entry), (el) => el.child(div().w(64).text_size(12).font_semibold().text_color(t.foreground).child(clock(ran))))
       .when(Boolean(entry), (el) => el.child(div().text_size(11).text_color(t.dim).child("Stop")));
   }
 
@@ -66,9 +67,9 @@ export default class CrowdTime extends View {
     if (this.picker) return this.picker.render(t);
     const entry = shownEntry();
     const ran = entry ? secondsSince(entry.start_time ?? entry.created_at, Date.now()) : 0;
-    return h_flex().id("crowdtime").h(24).px(10).gap(10).items_center()
+    return h_flex().id("crowdtime").h(24).px(14).gap(10).items_center()
       .child(this.timer(entry, ran, t))
-      .child(div().text_size(11).text_color(t.dim).child(`today ${clock(shownDone() + ran)}`))
+      .child(div().w(92).text_size(11).text_color(t.dim).child(`today ${clock(shownDone() + ran)}`))
       .child(div().id("ct-web").text_size(11).text_color(t.accent).cursor_pointer().on_click(openWeb).child("Web"));
   }
 }
