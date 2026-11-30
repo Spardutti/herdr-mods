@@ -10,6 +10,7 @@ Mods for the [Herdr](https://herdr.dev) desktop app, plus two helpers for runnin
 | [`blocked-run`](#blocked-run) | Commands auto mode blocked, or Claude asked you to run, with a **Run it** button. | Linux or WSL spaces |
 | [`demo-board`](#demo-board) | A per-project board of what to show at the next demo: Claude adds steps on each PR, you approve them and take notes. | Linux or WSL spaces |
 | [`todos`](#todos) | A pop-up todo list per project, on `ctrl-shift-y`. Claude reads and writes the same lists. | Linux or WSL spaces |
+| [`crowdtime`](#crowdtime) | A floating CrowdTime timer: click to start or stop, right-click to pick the project and task. | a machine named `wsl` with the `crowdtime` CLI |
 | [`system-usage`](#system-usage) | WSL's CPU, RAM and swap as bars, updated every 2 seconds. | a machine named `wsl` |
 | [`agent-board`](#agent-board) | A layout of agent cards instead of the sidebar. Click one to open its chat. | any |
 | [`project-search`](#project-search) | Find a repo under `~/projects` and open a terminal or Claude there, or create a new one. | a machine named `wsl` |
@@ -178,6 +179,17 @@ never overwrite each other's changes.
    cp mods/todos/claude/SKILL.md mods/todos/claude/todos.mjs mods/todos/claude/todo.js ~/.claude/skills/todos/
    ```
 
+## crowdtime
+
+A small floating button with your CrowdTime timer: the project and the time so far, or **Start timer**, then today's total.
+**Web** opens `https://app.crowdtime.lat` in Chrome's `Profile 1`.
+Click it to start a timer on the project and task of your last entry (a day with no task, like Time off, is skipped), and click again to stop.
+Right-click it to pick a project, then a task: a running timer moves to it, a stopped one starts on it.
+It runs `~/.local/bin/crowdtime` on `wsl`, which must be logged in. It asks CrowdTime when Herdr starts and when you click; in between it counts the time itself, so a timer you start or stop elsewhere shows after your next click.
+
+Install it like the others and add it to your layout's `floating` list:
+`{ "id": "crowdtime", "content": { "mod": "crowdtime" }, "edge": "top", "align": "center" }`. `layouts/agent-board.json` has it.
+
 ## system-usage
 
 CPU, RAM and swap of the machine named `wsl`, as bars that turn yellow at 60% and red at 85%.
@@ -200,7 +212,7 @@ Switch to it with `ctrl-shift-l`. Merge `mods/agent-board/keys.json` into yours 
 ## project-search
 
 A pop-up listing every git repo under `~/projects` on the `wsl` machine (up to 4 folders deep). Type to filter.
-**Enter** opens a terminal there, **Ctrl+Enter** starts Claude Code there: in the project's open space, or in a new one.
+**Enter** or a click starts Claude Code there, **Ctrl+Enter** opens a terminal there: in the project's open space, or in a new one.
 Type a name no repo has, like `my-app`, and the last row is **Create my-app**: it runs `git init -b main ~/projects/my-app` and opens it the same way.
 
 ## resume
