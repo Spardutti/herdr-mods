@@ -94,12 +94,14 @@ export default class DevApps extends View {
 
   controls(p, t, now) {
     if (!p.launcher) return null;
-    if (isBusy(p, now)) return null;
+    if (isBusy(p, now)) return div().px(4).text_size(12).text_color(t.muted).child(p.stoppingAt !== undefined ? "Stopping…" : p.launcher.kind === "docker" ? "Building…" : "Starting…");
     const anyListening = p.apps.some((a) => p.listening.includes(a.port));
     const canStart = p.apps.some((a) => !p.listening.includes(a.port)) || isAnyDown(p.services);
     const canStop = anyListening || isAnyUp(p.services);
+    const isElsewhere = Boolean(p.runningFrom) && p.runningFrom !== p.root;
     return h_flex().gap(8).justify_end()
-      .when(canStart, (el) => el.child(this.button("start", "Start", true, t, (_e, cx) => this.act(cx, startProject))))
+      .when(isElsewhere, (el) => el.child(this.button("here", "Run this branch", true, t, (_e, cx) => this.act(cx, startProject))))
+      .when(canStart && !isElsewhere, (el) => el.child(this.button("start", "Start", true, t, (_e, cx) => this.act(cx, startProject))))
       .when(canStop, (el) => el.child(this.button("stop", "Stop", false, t, (_e, cx) => this.act(cx, stopProject))));
   }
 
@@ -111,6 +113,7 @@ export default class DevApps extends View {
     return v_flex().gap(10)
       .children(p.apps.map((a) => this.app(a, p, t, now)))
       .when(Boolean(p.services?.length), (el) => el.child(this.containers(p.services, t)))
+      .when(Boolean(p.runningFrom), (el) => el.child(div().px(4).text_size(12).text_color(t.muted).child(`Running from ${p.runningFrom.split("/").pop()}`)))
       .when(Boolean(p.failure), (el) => el.child(div().text_size(12).text_color(t.blocked).child(p.failure)))
       .when(Boolean(controls), (el) => el.child(controls));
   }
