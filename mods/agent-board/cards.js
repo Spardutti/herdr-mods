@@ -25,11 +25,16 @@ function toCard(a, pane) {
   };
 }
 
-/** Agents as cards in Herdr's space, tab, pane order, so a status change never moves a card. */
+/** Agents as cards in Herdr's order, a project's cards side by side (its main checkout first), so a status change never moves a card. */
 export function boardCards(agentList, paneList, filter) {
   const panesById = new Map(paneList.map((p) => [p.pane, p]));
-  return agentList.filter((a) => filter === "all" || a.status === filter)
+  const cards = agentList.filter((a) => filter === "all" || a.status === filter)
     .map((a) => toCard(a, panesById.get(a.pane)));
+  const firstAt = new Map();
+  cards.forEach((c, i) => { if (!firstAt.has(c.project)) firstAt.set(c.project, i); });
+  return cards.map((c, i) => ({ c, i }))
+    .sort((a, b) => firstAt.get(a.c.project) - firstAt.get(b.c.project) || a.c.worktree - b.c.worktree || a.i - b.i)
+    .map(({ c }) => c);
 }
 
 /** The card after the focused one, wrapping; the first when none is focused. */
