@@ -1,9 +1,10 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { appHome, exec, focused, panes, readTextFile, spaces, theme } from "herdr";
-import { SIZES, sizedOpen } from "./browser.js";
+import { appHome, exec, focused, home, panes, readTextFile, spaces, theme } from "herdr";
+import { SIZES, profileOpen, sizedOpen } from "./browser.js";
 import { isAnyDown, isAnyUp } from "./containers.js";
 import { appUrl, loadProject, pollProject, startProject, stopProject } from "./probe.js";
+import { chromeProfiles, nextProfile, profileOf } from "./profiles.js";
 import { isBusy, statusOf } from "./running.js";
 
 // The focused space's folder and machine, as Herdr's changes mod finds them.
@@ -27,6 +28,11 @@ const WORDS = { running: "Running", starting: "Starting…", stopping: "Stopping
 export default class DevApps extends View {
   init(_props, cx) {
     this.project = undefined;
+    this.profiles = [];
+    cx.spawn(async (cx) => {
+      this.profiles = chromeProfiles(await readTextFile(`${home()}/AppData/Local/Google/Chrome/User Data/Local State`).catch(() => null));
+      cx.notify();
+    });
     this.check(cx);
     cx.timer.every(3000, (cx) => this.check(cx));
   }
@@ -73,15 +79,31 @@ export default class DevApps extends View {
       .when(Boolean(url), (el) => el.child(this.links(app, up, t)));
   }
 
+  profile() {
+    return this.project ? profileOf(this.profiles, localStorage.getItem(`chrome-profile:${this.project.name}`)) : null;
+  }
+
+  profileSwitch(t) {
+    if (!this.project || this.profiles.length < 2) return null;
+    return div().id("chrome-profile").px(6).rounded(5).cursor_pointer().text_size(11.5).text_color(t.muted)
+      .border_1().border_color(t.input).hover((s) => s.bg(t.hover)).child(`Chrome: ${this.profile()?.name ?? "last used"}`)
+      .on_click((_e, cx) => {
+        if (!this.project) return;
+        localStorage.setItem(`chrome-profile:${this.project.name}`, nextProfile(this.profiles, this.profile()).dir);
+        cx.notify();
+      });
+  }
+
   links(app, up, t) {
-    const url = appUrl(app), script = `${appHome()}/mods/dev-apps/open-sized.ps1`;
+    const url = appUrl(app), script = `${appHome()}/mods/dev-apps/open-sized.ps1`, profile = this.profile();
+    const open = () => (profile ? exec("powershell.exe", profileOpen(url, profile)) : exec("explorer.exe", [url])).catch(() => null);
     return h_flex().gap(10).items_center()
       .child(div().id(`link-${app.service}`).flex_1().text_size(14).cursor_pointer()
         .text_color(up ? t.accent : t.dim).hover((s) => s.opacity(0.8))
-        .on_click(() => exec("explorer.exe", [url]).catch(() => null)).child(`${url.replace("http://", "")} ↗`))
+        .on_click(open).child(`${url.replace("http://", "")} ↗`))
       .children(SIZES.map((size) => div().id(`size-${app.service}-${size.label}`).flex_none().px(6).rounded(5)
         .text_size(11.5).cursor_pointer().text_color(t.muted).border_1().border_color(t.input).hover((s) => s.bg(t.hover))
-        .on_click(() => exec("powershell.exe", sizedOpen(script, url, size)).catch(() => null)).child(size.label)));
+        .on_click(() => exec("powershell.exe", sizedOpen(script, { url, size, profile })).catch(() => null)).child(size.label)));
   }
 
   containers(services, t) {
@@ -120,9 +142,12 @@ export default class DevApps extends View {
 
   render(cx) {
     const t = theme(), { cwd, on } = location();
+    const profileSwitch = this.profileSwitch(t);
     if (JSON.stringify([cwd, on]) !== this.key) this.check(cx);
     return v_flex().size_full().min_h(0).bg(t.chrome).px(16).pt(10).gap(8).text_size(13).overflow_y_scrollbar()
-      .child(div().text_size(11).font_bold().text_color(t.dim).child("APPS"))
+      .child(h_flex().justify_between().items_center()
+        .child(div().text_size(11).font_bold().text_color(t.dim).child("APPS"))
+        .when(Boolean(profileSwitch), (el) => el.child(profileSwitch)))
       .child(this.body(t));
   }
 }
