@@ -1,4 +1,4 @@
-import { exec, layout, notify, run, setShared } from "herdr";
+import { exec, layout, notify, openOverlay, run, setShared } from "herdr";
 import { INIT_SCRIPT, hasViewStack, spaceFor } from "./projects.js";
 
 // The agent-board layout's stack and the shared key its bar reads.
@@ -21,6 +21,10 @@ export function openTerminal(project, spaceList) {
 
 export function openAgent(project, spaceList, argv) {
   openIn(project, spaceList, { argv });
+}
+
+export function openWorktree(project, argv) {
+  openOverlay({ mod: "worktree-dev", kind: "dialog", width: 460, height: 280, props: { folder: project.path, machine: "wsl", action: "new", argv } });
 }
 
 
