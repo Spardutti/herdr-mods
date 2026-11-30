@@ -5,15 +5,15 @@ export function chromeProfiles(localState) {
   try {
     const cache = JSON.parse(localState ?? "")?.profile?.info_cache ?? {};
     return Object.entries(cache).filter(([dir]) => PROFILE_DIR.test(dir))
-      .map(([dir, info]) => ({ dir, name: info?.name || dir })).sort((a, b) => a.dir.localeCompare(b.dir));
+      .map(([dir, info]) => ({ dir, name: info?.name || dir })).sort((a, b) => a.dir.localeCompare(b.dir, undefined, { numeric: true }));
   } catch {
     return [];
   }
 }
 
-/** The profile a project opens with: the one it was switched to, else the first. */
+/** The profile a project was switched to; null leaves Chrome on the one used last. */
 export function profileOf(profiles, saved) {
-  return profiles.find((p) => p.dir === saved) ?? profiles[0] ?? null;
+  return profiles.find((p) => p.dir === saved) ?? null;
 }
 
 /** The profile after `current`, back to the first after the last. */

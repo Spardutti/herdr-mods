@@ -74,8 +74,11 @@ show; databases and APIs stay hidden.
   Without a compose file that maps the app's port, it runs the `package.json` script that names the port, with the package
   manager picked from the lock file.
 - **Stop** runs `docker compose down`, database included, or stops the scripts it started.
-- **1280** and **1920** open the link in a new Chrome window of that size (1280×800, 1920×1080), in the profile
-  you used last. Other windows keep their size. Needs Chrome on Windows.
+- **Chrome: <name>**, top right, picks the Chrome profile this project opens in. Each click moves to the next
+  profile, and each project remembers its own. Until you pick one, it says "last used".
+- The link opens in the picked profile, or in your default browser when none is picked.
+- **1280** and **1920** open the link in a new Chrome window of that size (1280×800, 1920×1080), in the picked
+  profile, else the one you used last. Other windows keep their size. Needs Chrome on Windows.
 - Logs go to `~/.cache/dev-apps/<project>/`.
 - Start and Stop run as systemd user services, because Herdr ends whatever its own call started. So the space's
   machine needs systemd (in WSL, `systemd=true` in `/etc/wsl.conf`) and lingering: `loginctl enable-linger "$USER"`.

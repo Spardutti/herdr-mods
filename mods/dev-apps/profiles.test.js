@@ -40,8 +40,22 @@ test("profileOf picks the saved profile", () => {
   expect(profileOf(PROFILES, "Profile 3")).toEqual({ dir: "Profile 3", name: "Spardutti" });
 });
 
-test("profileOf falls back to the first profile when the saved one is gone", () => {
-  expect(profileOf(PROFILES, "Profile 9")).toEqual({ dir: "Default", name: "Damian" });
+test("profileOf gives no profile when nothing was saved, so Chrome uses the one used last", () => {
+  expect(profileOf(PROFILES, null)).toEqual(null);
+});
+
+test("profileOf gives no profile when the saved one is gone", () => {
+  expect(profileOf(PROFILES, "Profile 9")).toEqual(null);
+});
+
+test("chromeProfiles puts Profile 2 before Profile 10", () => {
+  const text = JSON.stringify({ profile: { info_cache: { "Profile 10": { name: "Ten" }, "Profile 2": { name: "Two" } } } });
+
+  expect(chromeProfiles(text).map((p) => p.dir)).toEqual(["Profile 2", "Profile 10"]);
+});
+
+test("nextProfile starts at the first profile when none is chosen", () => {
+  expect(nextProfile(PROFILES, null)).toEqual({ dir: "Default", name: "Damian" });
 });
 
 test("nextProfile moves to the next profile", () => {

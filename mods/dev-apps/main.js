@@ -1,7 +1,7 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { appHome, exec, focused, home, panes, readTextFile, spaces, theme } from "herdr";
-import { CHROME, SIZES, profileOpen, sizedOpen } from "./browser.js";
+import { SIZES, profileOpen, sizedOpen } from "./browser.js";
 import { isAnyDown, isAnyUp } from "./containers.js";
 import { appUrl, loadProject, pollProject, startProject, stopProject } from "./probe.js";
 import { chromeProfiles, nextProfile, profileOf } from "./profiles.js";
@@ -84,19 +84,19 @@ export default class DevApps extends View {
   }
 
   profileSwitch(t) {
-    const current = this.profile();
-    if (!current || this.profiles.length < 2) return null;
+    if (!this.project || this.profiles.length < 2) return null;
     return div().id("chrome-profile").px(6).rounded(5).cursor_pointer().text_size(11.5).text_color(t.muted)
-      .border_1().border_color(t.input).hover((s) => s.bg(t.hover)).child(`Chrome: ${current.name}`)
+      .border_1().border_color(t.input).hover((s) => s.bg(t.hover)).child(`Chrome: ${this.profile()?.name ?? "last used"}`)
       .on_click((_e, cx) => {
-        localStorage.setItem(`chrome-profile:${this.project.name}`, nextProfile(this.profiles, current).dir);
+        if (!this.project) return;
+        localStorage.setItem(`chrome-profile:${this.project.name}`, nextProfile(this.profiles, this.profile()).dir);
         cx.notify();
       });
   }
 
   links(app, up, t) {
     const url = appUrl(app), script = `${appHome()}/mods/dev-apps/open-sized.ps1`, profile = this.profile();
-    const open = () => (profile ? exec(CHROME, profileOpen(url, profile)) : exec("explorer.exe", [url])).catch(() => null);
+    const open = () => (profile ? exec("powershell.exe", profileOpen(url, profile)) : exec("explorer.exe", [url])).catch(() => null);
     return h_flex().gap(10).items_center()
       .child(div().id(`link-${app.service}`).flex_1().text_size(14).cursor_pointer()
         .text_color(up ? t.accent : t.dim).hover((s) => s.opacity(0.8))

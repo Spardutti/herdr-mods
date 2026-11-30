@@ -4,7 +4,8 @@ import { expect } from "../../test-support/expect.js";
 import { SIZES, profileOpen, sizedOpen } from "./browser.js";
 
 test("profileOpen opens the link in the given Chrome profile", () => {
-  expect(profileOpen("http://localhost:4321", { dir: "Profile 1", name: "Work" })).toEqual(["--profile-directory=Profile 1", "http://localhost:4321"]);
+  expect(profileOpen("http://localhost:4321", { dir: "Profile 1", name: "Work" })).toEqual(["-NoProfile", "-Command",
+    `Start-Process 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' -ArgumentList '--profile-directory="Profile 1"','http://localhost:4321'`]);
 });
 
 test("sizedOpen passes the Chrome profile to the window script", () => {
