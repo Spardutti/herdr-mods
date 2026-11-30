@@ -48,7 +48,9 @@ function closeAgent(c, t) {
 function agentStrip(t) {
   const cards = boardCards(agents(), panes(), "all"), here = focused()?.pane;
   return h_flex().flex_1().min_w(0).gap(6).overflow_hidden().children(cards.map((c) => pill(`strip-${c.address}`, c.pane === here, () => openChat(c))
-    .child(div().size(10).rounded_full().bg(t[c.status] ?? t.idle)).child(div().max_w(200).truncate().child(c.project)).child(closeAgent(c, t))));
+    .child(div().size(10).rounded_full().bg(t[c.status] ?? t.idle)).child(div().max_w(200).truncate().child(c.project))
+    .when(c.worktree, (el) => el.child(div().px(6).rounded(4).bg(t.ansi5).text_color(t.background).text_size(11).font_bold().child("⑂ WT")))
+    .child(closeAgent(c, t))));
 }
 
 /** Header: on the board, project search and status filters; on a chat, ← Board and a strip of other agents. */

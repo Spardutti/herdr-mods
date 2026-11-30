@@ -11,6 +11,20 @@ test("boardCards keeps Herdr's order whatever the status: [w, b] stays [w, b]", 
   assert.deepEqual(boardCards(list, [], "all").map((c) => c.address), ["w", "b"]);
 });
 
+test("boardCards puts a project's cards side by side, its main checkout before its worktrees", () => {
+  const list = [agent("wt1", "idle", { pane: "p1" }), agent("other", "idle", { space_name: "api" }), agent("wt2", "idle", { pane: "p2" }), agent("main", "idle")];
+  const panes = [{ pane: "p1", cwd: "/h/.herdr/worktrees/app/a" }, { pane: "p2", cwd: "/h/.herdr/worktrees/app/b" }];
+
+  assert.deepEqual(boardCards(list, panes, "all").map((c) => c.address), ["main", "wt1", "wt2", "other"]);
+});
+
+test("boardCards keeps a renamed main checkout beside its worktrees", () => {
+  const list = [agent("wt", "idle", { pane: "p1" }), agent("other", "idle", { space_name: "api" }), agent("main", "idle", { pane: "p2", space_name: "Shop" })];
+  const panes = [{ pane: "p1", cwd: "/h/.herdr/worktrees/shop/a" }, { pane: "p2", cwd: "/h/projects/shop" }];
+
+  assert.deepEqual(boardCards(list, panes, "all").map((c) => c.address), ["main", "wt", "other"]);
+});
+
 test("boardCards with filter \"working\" drops the blocked card", () => {
   const list = [agent("w", "working"), agent("b", "blocked")];
 

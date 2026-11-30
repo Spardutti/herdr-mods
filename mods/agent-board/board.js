@@ -36,7 +36,7 @@ function cardHead(card, t) {
 /** One card, colored by status: project, agent, branch, title; click opens the chat; + Agent and + worktree buttons. */
 export function renderCard(card, t, selected) {
   const key = card.address, color = t[card.status] ?? t.idle;
-  const branch = card.branch ? `${card.worktree ? "⑂ " : ""}${card.branch}` : null;
+  const branch = card.branch ? `${card.worktree ? "⑂ WORKTREE " : ""}${card.branch}` : null;
   const lit = card.status !== "idle" && Boolean(tint(color));
   const body = v_flex().id(`card-${key}`).w(340).rounded(10).border_2().overflow_hidden()
     .border_color(card.status === "idle" ? t.border : color).bg(t.surface)
@@ -44,7 +44,9 @@ export function renderCard(card, t, selected) {
       .hover((s) => s.bg(t.hover)).on_click(() => openChat(card))
       .child(cardHead(card, t))
       .child(h_flex().gap(6).child(chip(`agent-${key}`, card.agent, t.muted))
-        .when(Boolean(branch), (el) => el.child(chip(`branch-${key}`, branch, card.worktree ? t.accent : t.muted))))
+        .when(Boolean(branch), (el) => el.child(card.worktree
+          ? chip(`branch-${key}`, branch, t.background).bg(t.ansi5).font_bold()
+          : chip(`branch-${key}`, branch, t.muted))))
       .child(div().h(40).overflow_hidden().text_size(13).text_color(card.status === "blocked" ? t.foreground : t.muted).child(card.title)))
     .child(h_flex().gap(6).px(10).py(8).border_t_1().border_color(t.border).bg(t.chrome)
       .child(cardButton(`new-${key}`, "+ Agent", () => newAgent(card)))

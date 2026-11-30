@@ -16,6 +16,7 @@ function toCard(a, pane) {
     space: a.space,
     machine: machineOf(a.space),
     project: repoOf(pane?.cwd) ?? a.space_name,
+    repo: repoOf(pane?.cwd) ?? pane?.cwd?.split("/").at(-1) ?? a.space_name,
     status: a.status,
     agent: a.program?.name ?? a.app ?? "agent",
     title: (a.title ?? "").replace(LEADING_GLYPHS, "").trim() || a.tab_name,
@@ -25,11 +26,16 @@ function toCard(a, pane) {
   };
 }
 
-/** Agents as cards in Herdr's space, tab, pane order, so a status change never moves a card. */
+/** Agents as cards in Herdr's order, a project's cards side by side (its main checkout first), so a status change never moves a card. */
 export function boardCards(agentList, paneList, filter) {
   const panesById = new Map(paneList.map((p) => [p.pane, p]));
-  return agentList.filter((a) => filter === "all" || a.status === filter)
+  const cards = agentList.filter((a) => filter === "all" || a.status === filter)
     .map((a) => toCard(a, panesById.get(a.pane)));
+  const firstAt = new Map();
+  cards.forEach((c, i) => { if (!firstAt.has(c.repo)) firstAt.set(c.repo, i); });
+  return cards.map((c, i) => ({ c, i }))
+    .sort((a, b) => firstAt.get(a.c.repo) - firstAt.get(b.c.repo) || a.c.worktree - b.c.worktree || a.i - b.i)
+    .map(({ c }) => c);
 }
 
 /** The card after the focused one, wrapping; the first when none is focused. */
