@@ -25,3 +25,8 @@ test("worktreeInfo shows a detached worktree as detached", () => {
 test("worktreeInfo is null when git printed nothing", () => {
   expect(worktreeInfo("")).toBe(null);
 });
+
+test("worktreeInfo drops the .git suffix of a bare repo", () => {
+  const out = "/srv/shop.git/worktrees/fix\n/srv/shop.git\nfix\n";
+  expect(worktreeInfo(out)).toEqual({ repo: "shop", branch: "fix" });
+});

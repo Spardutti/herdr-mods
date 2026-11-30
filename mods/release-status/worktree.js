@@ -4,6 +4,6 @@ export const REV_PARSE = ["rev-parse", "--path-format=absolute", "--git-dir", "-
 export function worktreeInfo(stdout) {
   const [gitDir, common, branch] = stdout.trim().split("\n");
   if (!branch || gitDir === common) return null;
-  const repo = common.replace(/\/(\.git|\.bare)$/, "").split("/").at(-1);
+  const repo = common.replace(/\/(\.git|\.bare)$/, "").split("/").at(-1).replace(/\.git$/, "");
   return { repo, branch: branch === "HEAD" ? "detached" : branch };
 }

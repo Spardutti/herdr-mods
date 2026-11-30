@@ -16,6 +16,7 @@ function toCard(a, pane) {
     space: a.space,
     machine: machineOf(a.space),
     project: repoOf(pane?.cwd) ?? a.space_name,
+    repo: repoOf(pane?.cwd) ?? pane?.cwd?.split("/").at(-1) ?? a.space_name,
     status: a.status,
     agent: a.program?.name ?? a.app ?? "agent",
     title: (a.title ?? "").replace(LEADING_GLYPHS, "").trim() || a.tab_name,
@@ -31,9 +32,9 @@ export function boardCards(agentList, paneList, filter) {
   const cards = agentList.filter((a) => filter === "all" || a.status === filter)
     .map((a) => toCard(a, panesById.get(a.pane)));
   const firstAt = new Map();
-  cards.forEach((c, i) => { if (!firstAt.has(c.project)) firstAt.set(c.project, i); });
+  cards.forEach((c, i) => { if (!firstAt.has(c.repo)) firstAt.set(c.repo, i); });
   return cards.map((c, i) => ({ c, i }))
-    .sort((a, b) => firstAt.get(a.c.project) - firstAt.get(b.c.project) || a.c.worktree - b.c.worktree || a.i - b.i)
+    .sort((a, b) => firstAt.get(a.c.repo) - firstAt.get(b.c.repo) || a.c.worktree - b.c.worktree || a.i - b.i)
     .map(({ c }) => c);
 }
 

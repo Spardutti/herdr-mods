@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const BASES = ["develop", "dev", "main", "master"];
@@ -16,11 +17,17 @@ function tryGit(cwd, ...args) {
   try { return git(cwd, ...args); } catch { return null; }
 }
 
+function rebasing(cwd) {
+  return ["rebase-merge", "rebase-apply"].some((name) => existsSync(git(cwd, "rev-parse", "--path-format=absolute", "--git-path", name)));
+}
+
 function worktreeBranch(cwd) {
   const [gitDir, common] = git(cwd, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir").split("\n");
   if (gitDir === common) throw new Error("This is the main checkout, not a worktree.");
+  if (rebasing(cwd)) throw new Error("A rebase is still in progress here: finish it with git rebase --continue, then run this again.");
   const branch = tryGit(cwd, "symbolic-ref", "--short", "HEAD");
   if (!branch) throw new Error("This worktree is on no branch (detached HEAD).");
+  if (BASES.includes(branch)) throw new Error(`This worktree is on ${branch}, a base branch: run it from a feature branch.`);
   return branch;
 }
 
@@ -40,7 +47,18 @@ function rebase(cwd, branch, base) {
   try {
     git(cwd, "rebase", base);
   } catch (e) {
+    if (!rebasing(cwd)) throw e;
     throw new Error(`Rebasing ${branch} onto ${base} stopped:\n${e.message}\nResolve it, run git rebase --continue, then run this again.`);
+  }
+}
+
+function moveBase(cwd, branch, base) {
+  const holder = checkoutOf(cwd, base);
+  try {
+    if (holder) git(holder, "merge", "--ff-only", branch);
+    else git(cwd, "fetch", ".", `refs/heads/${branch}:refs/heads/${base}`);
+  } catch (e) {
+    throw new Error(`${branch} was rebased onto ${base}, but ${base} could not move in ${holder ?? "its branch"}:\n${e.message}`);
   }
 }
 
@@ -51,9 +69,7 @@ export function mergeDevelop(cwd) {
   const base = baseBranch(cwd);
   rebase(cwd, branch, base);
   const count = Number(git(cwd, "rev-list", "--count", `${base}..${branch}`));
-  const holder = checkoutOf(cwd, base);
-  if (holder) git(holder, "merge", "--ff-only", branch);
-  else git(cwd, "fetch", ".", `refs/heads/${branch}:refs/heads/${base}`);
+  moveBase(cwd, branch, base);
   return `${count} commit(s) from ${branch} are now on ${base}. This worktree is level with ${base}.`;
 }
 
