@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clock, daysBefore, doneSeconds, lastWork, parseRunning, secondsSince } from "./timer.js";
+import { clickAction, clock, daysBefore, doneSeconds, lastWork, parseRunning, secondsSince } from "./timer.js";
 
 test("parseRunning returns the entry when the JSON says is_running", () => {
   const out = JSON.stringify({ id: "e1", is_running: true, project_name: "OpenMDI" });
@@ -34,15 +34,29 @@ test("secondsSince is 0 when the clock is behind the start", () => {
   assert.equal(secondsSince("2026-11-30T10:00:00Z", Date.parse("2026-11-30T09:59:00Z")), 0);
 });
 
-test("clock shows 7509 seconds as \"2:05:09\" and 0 as \"0:00:00\"", () => {
-  assert.deepEqual([clock(7509), clock(0)], ["2:05:09", "0:00:00"]);
+test("clock shows 7509 seconds as \"2:05:09\"", () => {
+  assert.equal(clock(7509), "2:05:09");
 });
 
-test("doneSeconds adds stopped entries' hours and skips the running one: 4.30 + 0.25 is 4:33:00", () => {
-  const entries = [{ hours: "4.30", is_running: false }, { hours: "0.25", is_running: false }, { hours: "9.00", is_running: true }];
+test("clock shows 0 seconds as \"0:00:00\"", () => {
+  assert.equal(clock(0), "0:00:00");
+});
+
+test("doneSeconds adds stopped entries' hours: 4.30 + 0.25 is 4:33:00", () => {
+  const entries = [{ hours: "4.30", is_running: false }, { hours: "0.25", is_running: false }];
 
   assert.equal(clock(doneSeconds(entries)), "4:33:00");
 });
+
+test("doneSeconds skips the running entry's hours", () => {
+  assert.equal(doneSeconds([{ hours: "9.00", is_running: true }]), 0);
+});
+
+for (const [shown, live, action] of [[null, null, "start"], [{ id: "e1" }, null, "start"], [{ id: "e1" }, { id: "e1" }, "stop"], [null, { id: "e2" }, "show"]]) {
+  test(`clickAction with shown ${shown?.id ?? "none"} and live ${live?.id ?? "none"} is ${action}`, () => {
+    assert.equal(clickAction(shown, live), action);
+  });
+}
 
 test("doneSeconds of no entries is 0", () => {
   assert.equal(doneSeconds([]), 0);

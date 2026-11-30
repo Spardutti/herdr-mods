@@ -14,7 +14,7 @@ export function publish(entry, at, done = shownDone()) {
 
 async function ct(args) {
   const r = await exec("sh", ["-c", CT, "sh", ...args], { on: "wsl" }).catch(() => null);
-  if (r?.code !== 0) throw new Error(r?.stderr.trim() || "crowdtime did not run on wsl");
+  if (r?.code !== 0) throw new Error(r?.stderr.trim() || r?.stdout.trim() || "crowdtime did not run on wsl");
   return r.stdout;
 }
 

@@ -2,7 +2,7 @@ import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { checking, exec, notify, openOverlay, props, theme } from "herdr";
 import { lastPick, publish, running, shownDone, shownEntry, start, stop, todayDone } from "./ct.js";
-import { clock, secondsSince } from "./timer.js";
+import { clickAction, clock, secondsSince } from "./timer.js";
 import { Picker } from "./picker.js";
 
 const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
@@ -11,16 +11,18 @@ const WEB = ["-NoProfile", "-Command", `Start-Process '${CHROME}' -ArgumentList 
 const openPicker = () => openOverlay({ mod: "crowdtime", props: { part: "pick" }, kind: "popup", width: 560, height: 420 });
 const openWeb = () => exec("powershell.exe", WEB).catch(() => null);
 
-async function flip() {
-  if (await running()) return stop();
+async function flip(shown) {
+  const action = clickAction(shown, await running());
+  if (action === "stop") return stop();
+  if (action === "show") return null;
   const pick = await lastPick();
   return pick ? start(pick) : openPicker();
 }
 
 async function refresh() {
   const at = Date.now();
-  const [entry, done] = await Promise.all([running(), todayDone()]);
-  publish(entry, at, done);
+  const entry = await running();
+  publish(entry, at, await todayDone().catch(() => undefined));
 }
 
 /** A floating CrowdTime timer: click starts or stops it, right-click picks the project and task. */
@@ -39,7 +41,7 @@ export default class CrowdTime extends View {
     cx.notify();
     cx.spawn(async (cx) => {
       try {
-        await flip();
+        await flip(shownEntry());
         await refresh();
       } catch (e) {
         notify({ title: "CrowdTime", body: e.message, level: "error" });

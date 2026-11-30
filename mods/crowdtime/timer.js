@@ -13,6 +13,12 @@ export function lastWork(entries) {
   return e ? { project: e.project, task: e.task } : null;
 }
 
+/** A click stops only a timer the button shows; one it doesn't show yet is shown first. */
+export function clickAction(shown, live) {
+  if (!live) return "start";
+  return shown ? "stop" : "show";
+}
+
 export function secondsSince(startIso, nowMs) {
   return Math.max(0, Math.floor((nowMs - Date.parse(startIso)) / 1000));
 }
