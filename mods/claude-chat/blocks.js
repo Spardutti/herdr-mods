@@ -31,19 +31,28 @@ export function mermaidCode(block) {
 // A Markdown rule: a thin line before Claude's final answer that stays inside one selectable text.
 export const MESSAGE_BREAK = "---";
 
-/** The blocks of a turn's replies, each split on its own so an unclosed fence stays inside it; one line sets off the last. */
-export function turnBlocks(texts) {
-  const last = texts.length - 1;
-  return texts.flatMap((text, i) => (i && i === last ? [MESSAGE_BREAK, ...splitBlocks(text)] : splitBlocks(text)));
+/** A block whose code fence Claude never closed, closed with the same mark. */
+function closeFence(block) {
+  const marks = block.split("\n").map((line) => FENCE.exec(line)?.[1]).filter(Boolean);
+  return marks.length % 2 ? `${block}\n${marks[0]}` : block;
 }
 
-/** Blocks with each run of plain ones joined, so a selection crosses paragraphs; `at` is a group's first block index. */
+/** The blocks of a turn's replies, each split and fence-closed on its own; one line sets off the last non-blank reply. */
+export function turnBlocks(texts) {
+  const replies = texts.map((text) => splitBlocks(text).map(closeFence)).filter((blocks) => blocks.length);
+  const last = replies.length - 1;
+  return replies.flatMap((blocks, i) => (i && i === last ? [MESSAGE_BREAK, ...blocks] : blocks));
+}
+
+/** Blocks with each run of plain ones joined, so a selection crosses paragraphs; `at` counts blocks but not the line, so it stays put. */
 export function joinPlain(blocks, isSpecial) {
   const out = [];
-  blocks.forEach((text, at) => {
+  let at = 0;
+  for (const text of blocks) {
     const last = out.at(-1);
     if (isSpecial(text) || !last || last.special) out.push({ text, at, special: isSpecial(text) });
     else last.text += `\n\n${text}`;
-  });
+    if (text !== MESSAGE_BREAK) at += 1;
+  }
   return out.map(({ text, at }) => ({ text, at }));
 }

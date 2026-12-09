@@ -53,9 +53,25 @@ test("joinPlain keeps two special blocks in a row apart", () => {
 });
 
 test("turnBlocks keeps a reply's unclosed fence from swallowing the next reply", () => {
-  expect(turnBlocks(["```js\nx()", "! ls"])).toEqual(["```js\nx()", MESSAGE_BREAK, "! ls"]);
+  expect(turnBlocks(["```js\nx()", "! ls"])).toEqual(["```js\nx()\n```", MESSAGE_BREAK, "! ls"]);
 });
 
 test("turnBlocks puts one line only before the last message, and none for a single one", () => {
   expect([turnBlocks(["Note one.", "Note two.", "Answer."]), turnBlocks(["Only."])]).toEqual([["Note one.", "Note two.", MESSAGE_BREAK, "Answer."], ["Only."]]);
+});
+
+const special = (text) => text.startsWith("! ") || text.startsWith("```mermaid");
+const cardAt = (texts) => joinPlain(turnBlocks(texts), special).find((p) => p.text === "! ls").at;
+
+test("a command card keeps its index when Claude sends one more message", () => {
+  expect([cardAt(["Try this:", "! ls"]), cardAt(["Try this:", "! ls", "Done."])]).toEqual([1, 1]);
+});
+
+test("turnBlocks adds no line before a blank last message", () => {
+  expect(turnBlocks(["Answer.", "\n"])).toEqual(["Answer."]);
+});
+
+test("an unclosed code block in a note is closed, so the answer after it stays text", () => {
+  const parts = joinPlain(turnBlocks(["```js\nx()", "Answer."]), special);
+  expect(parts.map((p) => p.text)).toEqual(["```js\nx()\n```\n\n---\n\nAnswer."]);
 });
