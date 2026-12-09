@@ -4,8 +4,7 @@ import { MONO, PROSE } from "./look.js";
 import { previewRow } from "./preview-row.js";
 import { runCard } from "./run-card.js";
 import { commandOf } from "./bang.js";
-import { mermaidCode, splitBlocks } from "./blocks.js";
-import { plainNote } from "./note-text.js";
+import { joinPlain, mermaidCode, splitBlocks } from "./blocks.js";
 import { imagePaths, linkPaths } from "./links.js";
 
 export { MONO };
@@ -41,35 +40,21 @@ function diagramPicture(text, ui) {
 function markdown(row, ui) {
   const blocks = splitBlocks(row.text);
   const images = imagePaths(blocks, ui.paths);
+  const parts = joinPlain(blocks, (text) => Boolean(commandOf(text) || mermaidCode(text)));
   return v_flex().id(`row-${row.id}`).w_full().gap(PROSE.gap).font_family(PROSE.font).text_size(PROSE.size).line_height(PROSE.line)
-    .children(blocks.map((text, i) => {
+    .children(parts.map(({ text, at }) => {
       const command = commandOf(text);
-      return command ? runCard({ key: `${row.id}:${i}`, command }, ui) : diagramPicture(text, ui) ?? block(`md-${row.id}-${i}`, text, ui);
+      return command ? runCard({ key: `${row.id}:${at}`, command }, ui) : diagramPicture(text, ui) ?? block(`md-${row.id}-${at}`, text, ui);
     }))
     .when(images.length > 0, (el) => el.child(previewRow(images, ui)));
 }
 
-// Plain text, since Markdown ignores the colour set around it.
-function note(row, ui) {
-  const blocks = splitBlocks(row.text);
-  if (!blocks.some(mermaidCode)) return div().id(`note-${row.id}`).child(plainNote(row.text));
-  return v_flex().id(`note-${row.id}`).gap(6).children(blocks.map((text) => diagramPicture(text, ui) ?? div().child(plainNote(text))));
-}
-
-function notesBox(rows, ui) {
-  const { t } = ui;
-  return v_flex().w_full().gap(6).px(14).py(10).rounded(8).bg(t.surface).border_l_2().border_color(t.ansi3)
-    .font_family(PROSE.font).text_size(14).line_height(1.5).text_color(t.dim)
-    .children(rows.map((row) => note(row, ui)));
-}
-
-/** Claude's notes between tool calls in a dim box, then its final answer. */
+/** All of Claude's text in one turn as one reply, so a highlight can run through all of it. */
 function answers(rows, ui) {
   const { t } = ui;
-  const notes = rows.slice(0, -1);
+  const text = rows.map((row) => row.text).filter(Boolean).join("\n\n");
   return v_flex().w_full().gap(8).child(label("Claude", t.dim))
-    .when(notes.length > 0, (el) => el.child(notesBox(notes, ui)))
-    .child(markdown(rows.at(-1), ui));
+    .child(markdown({ id: rows[0].id, text }, ui));
 }
 
 /** One turn: your message, then Claude's answer. */
