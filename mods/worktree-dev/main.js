@@ -6,7 +6,7 @@ import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
 import { run, props, closeOverlay, theme, spaces, panes, terminals, exec, home, appHome, readTextFile, notify, agents } from "herdr";
 import { copyLocalFiles } from "./local-files.js";
 import { choiceButtons, removeChoices } from "./remove-choices.js";
-import { keepCommand, otherAgents } from "./keep.js";
+import { keepCommand, otherAgents, otherChats } from "./keep.js";
 import { branchName } from "./branch-name.js";
 import { chatTab } from "./chat-tab.js";
 
@@ -186,7 +186,8 @@ export default class Worktree extends View {
   }
 
   others() {
-    return props()?.keep ? otherAgents(props().keep, props().space, agents()) : 0;
+    const { keep, space } = props() ?? {};
+    return keep ? otherAgents(keep, space, agents()) + otherChats(keep, space, { spaceList: spaces(), paneList: panes() }) : 0;
   }
 
   close() {
