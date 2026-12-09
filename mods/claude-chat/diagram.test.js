@@ -34,3 +34,11 @@ test("a chat that is not connected does not ask yet", () => {
   const chat = fakeChat("starting");
   expect([diagramFor(chat, "graph TD"), chat.sent, chat.diagrams?.size ?? 0]).toEqual([null, [], 0]);
 });
+
+test("a diagram asked on a link that then dropped is asked again on the new link", () => {
+  const chat = fakeChat();
+  diagramFor(chat, "graph TD");
+  chat.link = { send: (m) => chat.sent.push(m) };
+  diagramFor(chat, "graph TD");
+  expect(chat.sent.length).toBe(2);
+});

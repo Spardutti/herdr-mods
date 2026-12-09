@@ -36,3 +36,8 @@ test("the font @import is removed, so nothing is fetched", () => {
   const svg = "<svg><style>\n  @import url('https://fonts.googleapis.com/css2?family=Inter');\n  text { font-family: 'Inter'; }\n</style></svg>";
   expect(flattenSvg(svg)).toBe("<svg><style>\n  text { font-family: 'Inter'; }\n</style></svg>");
 });
+
+test("text in a diagram label that says var(x) is left alone", () => {
+  expect(flattenSvg('<svg style="--fg:#010203"><text fill="var(--fg)">call var(x) here --force: yes</text></svg>'))
+    .toBe('<svg style=""><text fill="#010203">call var(x) here --force: yes</text></svg>');
+});

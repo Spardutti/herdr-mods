@@ -27,11 +27,15 @@ export function linkPaths(block, { folder, home }) {
 }
 
 /** What a clicked link opens: a web page, a path on the machine, or nothing. */
+// Files Windows runs when opened; a click only shows them in Explorer, since a reply can quote any path.
+const RUNS_ON_OPEN = /\.(exe|bat|cmd|com|lnk|ps1|vbs|vbe|js|jse|wsf|wsh|msi|msc|scr|hta|pif|reg|cpl|url)$/i;
+
 export function linkTarget(url) {
   if (/^https?:\/\//i.test(url)) return { kind: "web", url };
   const at = url.indexOf(PATH_SCHEME);
-  if (at >= 0) return { kind: "path", path: decodeURI(url.slice(at + PATH_SCHEME.length)) };
-  return { kind: "none" };
+  if (at < 0) return { kind: "none" };
+  const path = decodeURI(url.slice(at + PATH_SCHEME.length));
+  return { kind: RUNS_ON_OPEN.test(path) ? "reveal" : "path", path };
 }
 
 const IMAGE_PATH = /\.(png|jpe?g|gif|webp)$/i;

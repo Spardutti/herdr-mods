@@ -3,6 +3,9 @@ const IMPORT = /^[ \t]*@import\s+url\([^)]*\)[^;\n]*;?[ \t]*\n?/gm;
 // A CSS custom property declaration: `--name: value`, up to `;` or the end of a style attribute.
 const DECLARATION = /(--[\w-]+)\s*:\s*([^;"]+);?/g;
 const MAX_DEPTH = 20;
+// Only CSS is rewritten: <style> blocks and attribute values, never a label's text.
+const STYLE_BLOCK = /<style>([\s\S]*?)<\/style>/g;
+const ATTRIBUTE = /="([^"]*)"/g;
 
 function splitTop(text) {
   const parts = [];
@@ -47,13 +50,18 @@ function closing(text, open) {
   return text.length - 1;
 }
 
-/** The SVG with every CSS variable and color-mix() worked out to a plain color, and no font @import. */
-export function flattenSvg(svg) {
-  const defs = new Map([...svg.matchAll(DECLARATION)].map((m) => [m[1], m[2].trim()]));
-  let out = svg.replace(IMPORT, "").replace(DECLARATION, "");
+function resolveAll(text, defs) {
+  let out = text;
   for (let at = out.search(/var\(|color-mix\(/); at >= 0; at = out.search(/var\(|color-mix\(/)) {
     const end = closing(out, out.indexOf("(", at));
     out = out.slice(0, at) + resolve(out.slice(at, end + 1), defs) + out.slice(end + 1);
   }
   return out;
+}
+
+/** The SVG with every CSS variable and color-mix() worked out to a plain color, and no font @import. */
+export function flattenSvg(svg) {
+  const defs = new Map([...svg.matchAll(DECLARATION)].map((m) => [m[1], m[2].trim()]));
+  const css = (text) => resolveAll(text.replace(IMPORT, "").replace(DECLARATION, ""), defs);
+  return svg.replace(STYLE_BLOCK, (_m, body) => `<style>${css(body)}</style>`).replace(ATTRIBUTE, (_m, value) => `="${css(value)}"`);
 }

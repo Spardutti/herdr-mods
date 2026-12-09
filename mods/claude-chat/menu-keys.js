@@ -2,11 +2,13 @@ import { pickedText } from "./slash.js";
 import { RESUME_COMMAND } from "./resume.js";
 
 export const RESUME_WAIT = "Wait for Claude to finish, then resume.";
+export const NOT_CONNECTED = "Not connected. Click the chat to reconnect, then resume.";
 
 /** Opens the chat picker and asks the helper for the saved chats; refused while Claude works or asks. */
 export function openPicker(chat, cx) {
   chat.input.set_value("");
-  if (chat.state.busy || chat.state.asks.length) chat.state = { ...chat.state, error: RESUME_WAIT };
+  if (!chat.link) chat.state = { ...chat.state, error: NOT_CONNECTED };
+  else if (chat.state.busy || chat.state.asks.length) chat.state = { ...chat.state, error: RESUME_WAIT };
   else {
     chat.state = { ...chat.state, sessions: null, error: null };
     chat.picking = true;
@@ -23,7 +25,7 @@ export function closePicker(chat, cx) {
 }
 
 export function pickSession(chat, id, cx) {
-  chat.link.send({ t: "resume", id });
+  chat.link?.send({ t: "resume", id });
   chat.follow = true;
   closePicker(chat, cx);
 }
