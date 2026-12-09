@@ -55,3 +55,14 @@ export function loadHistory(cwd, sessionId) {
   const records = readFileSync(path, "utf8").split("\n").flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
   return historyEvents(records);
 }
+
+// A resume or reconnect sends only these; the chat shows 20 and "Show earlier" reveals the rest.
+export const REPLAY_TURNS = 100;
+const ROW_EVENTS = new Set(["user", "assistant", "tool", "tool_result"]);
+
+/** The history from the `turns`-th last message you sent; older events that are not messages, like the command list, stay. */
+export function recentHistory(history, turns) {
+  const users = history.flatMap((e, i) => (e.t === "user" ? [i] : []));
+  const cut = users.length > turns ? users[users.length - turns] : 0;
+  return history.filter((e, i) => i >= cut || !ROW_EVENTS.has(e.t));
+}
