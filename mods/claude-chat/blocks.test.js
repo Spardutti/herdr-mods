@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { expect } from "../../test-support/expect.js";
-import { joinPlain, mermaidCode, splitBlocks, turnBlocks } from "./blocks.js";
+import { MESSAGE_BREAK, joinPlain, mermaidCode, splitBlocks, turnBlocks } from "./blocks.js";
 
 test("two paragraphs split at the blank line", () => {
   expect(splitBlocks("First line\nstill first.\n\nSecond.")).toEqual(["First line\nstill first.", "Second."]);
@@ -53,5 +53,25 @@ test("joinPlain keeps two special blocks in a row apart", () => {
 });
 
 test("turnBlocks keeps a reply's unclosed fence from swallowing the next reply", () => {
-  expect(turnBlocks(["```js\nx()", "! ls"])).toEqual(["```js\nx()", "! ls"]);
+  expect(turnBlocks(["```js\nx()", "! ls"])).toEqual(["```js\nx()\n```", MESSAGE_BREAK, "! ls"]);
+});
+
+test("turnBlocks puts one line only before the last message, and none for a single one", () => {
+  expect([turnBlocks(["Note one.", "Note two.", "Answer."]), turnBlocks(["Only."])]).toEqual([["Note one.", "Note two.", MESSAGE_BREAK, "Answer."], ["Only."]]);
+});
+
+const special = (text) => text.startsWith("! ") || text.startsWith("```mermaid");
+const cardAt = (texts) => joinPlain(turnBlocks(texts), special).find((p) => p.text === "! ls").at;
+
+test("a command card keeps its index when Claude sends one more message", () => {
+  expect([cardAt(["Try this:", "! ls"]), cardAt(["Try this:", "! ls", "Done."])]).toEqual([1, 1]);
+});
+
+test("turnBlocks adds no line before a blank last message", () => {
+  expect(turnBlocks(["Answer.", "\n"])).toEqual(["Answer."]);
+});
+
+test("an unclosed code block in a note is closed, so the answer after it stays text", () => {
+  const parts = joinPlain(turnBlocks(["```js\nx()", "Answer."]), special);
+  expect(parts.map((p) => p.text)).toEqual(["```js\nx()\n```\n\n---\n\nAnswer."]);
 });
