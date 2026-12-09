@@ -28,6 +28,11 @@ export function mermaidCode(block) {
   return MERMAID.exec(block)?.[1] ?? null;
 }
 
+/** The blocks of several replies in a turn, each reply split on its own, so an unclosed fence stays inside its reply. */
+export function turnBlocks(texts) {
+  return texts.flatMap(splitBlocks);
+}
+
 /** Blocks with each run of plain ones joined, so a selection crosses paragraphs; `at` is a group's first block index. */
 export function joinPlain(blocks, isSpecial) {
   const out = [];

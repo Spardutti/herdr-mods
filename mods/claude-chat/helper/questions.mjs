@@ -13,7 +13,7 @@ function question(q) {
 /** The questions of an AskUserQuestion call, as the chat shows them; null when it holds none. */
 export function questionsOf(input) {
   const list = (Array.isArray(input?.questions) ? input.questions : []).slice(0, MAX_QUESTIONS).map(question);
-  return list.length && list.every((q) => q.question) ? list : null;
+  return list.length && list.every((q) => q.question && q.options.length) ? list : null;
 }
 
 /** The request with your answers added, keeping only answers to questions it asked. */

@@ -22,3 +22,7 @@ test("withAnswers drops an answer over 2000 characters and keeps one of exactly 
   const answers = withAnswers(request, { "Which way?": "x".repeat(2000), "Why?": "y".repeat(2001) }).input.answers;
   expect(Object.keys(answers)).toEqual(["Which way?"]);
 });
+
+test("questionsOf of a question with no options is null, so the plain Allow/Deny card shows", () => {
+  expect(questionsOf({ questions: [{ ...Q, options: [] }] })).toBe(null);
+});

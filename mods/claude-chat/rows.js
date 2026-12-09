@@ -4,7 +4,7 @@ import { MONO, PROSE } from "./look.js";
 import { previewRow } from "./preview-row.js";
 import { runCard } from "./run-card.js";
 import { commandOf } from "./bang.js";
-import { joinPlain, mermaidCode, splitBlocks } from "./blocks.js";
+import { joinPlain, mermaidCode, turnBlocks } from "./blocks.js";
 import { imagePaths, linkPaths } from "./links.js";
 
 export { MONO };
@@ -38,7 +38,7 @@ function diagramPicture(text, ui) {
 }
 
 function markdown(row, ui) {
-  const blocks = splitBlocks(row.text);
+  const blocks = turnBlocks(row.texts);
   const images = imagePaths(blocks, ui.paths);
   const parts = joinPlain(blocks, (text) => Boolean(commandOf(text) || mermaidCode(text)));
   return v_flex().id(`row-${row.id}`).w_full().gap(PROSE.gap).font_family(PROSE.font).text_size(PROSE.size).line_height(PROSE.line)
@@ -52,9 +52,9 @@ function markdown(row, ui) {
 /** All of Claude's text in one turn as one reply, so a highlight can run through all of it. */
 function answers(rows, ui) {
   const { t } = ui;
-  const text = rows.map((row) => row.text).filter(Boolean).join("\n\n");
+  const texts = rows.map((row) => row.text).filter(Boolean);
   return v_flex().w_full().gap(8).child(label("Claude", t.dim))
-    .child(markdown({ id: rows[0].id, text }, ui));
+    .child(markdown({ id: rows[0].id, texts }, ui));
 }
 
 /** One turn: your message, then Claude's answer. */

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { expect } from "../../test-support/expect.js";
-import { joinPlain, mermaidCode, splitBlocks } from "./blocks.js";
+import { joinPlain, mermaidCode, splitBlocks, turnBlocks } from "./blocks.js";
 
 test("two paragraphs split at the blank line", () => {
   expect(splitBlocks("First line\nstill first.\n\nSecond.")).toEqual(["First line\nstill first.", "Second."]);
@@ -50,4 +50,8 @@ test("joinPlain joins the plain blocks between special ones and keeps each one's
 test("joinPlain keeps two special blocks in a row apart", () => {
   const special = (text) => text.startsWith("$");
   expect(joinPlain(["$ a", "$ b"], special)).toEqual([{ text: "$ a", at: 0 }, { text: "$ b", at: 1 }]);
+});
+
+test("turnBlocks keeps a reply's unclosed fence from swallowing the next reply", () => {
+  expect(turnBlocks(["```js\nx()", "! ls"])).toEqual(["```js\nx()", "! ls"]);
 });

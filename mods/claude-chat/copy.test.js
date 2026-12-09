@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { expect } from "../../test-support/expect.js";
-import { COPY_COMMAND, asksCopy, lastReply, withCopy } from "./copy.js";
+import { COPY_COMMAND, NOTHING_TO_COPY, asksCopy, copyReply, lastReply, withCopy } from "./copy.js";
 
 const row = (kind, text) => ({ kind, id: `${kind}-${text}`, text });
 
@@ -19,4 +19,14 @@ test("asksCopy is true for /copy with spaces, false for /copy 2 and /copyx", () 
 
 test("withCopy puts ours first and drops Claude's own copy", () => {
   expect(withCopy([{ name: "copy" }, { name: "init" }])).toEqual([COPY_COMMAND, { name: "init" }]);
+});
+
+test("lastReply right after you send a new message is Claude's previous reply", () => {
+  expect(lastReply([row("user", "q1"), row("assistant", "Answer one."), row("user", "thanks")])).toBe("Answer one.");
+});
+
+test("a /copy that works clears an earlier 'Nothing to copy yet.'", () => {
+  const chat = { state: { rows: [row("user", "q1"), row("assistant", "A.")], error: NOTHING_TO_COPY }, input: { set_value: () => {} }, copy: () => {} };
+  copyReply(chat, { notify: () => {} });
+  expect(chat.state.error).toBe(null);
 });
