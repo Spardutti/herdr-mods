@@ -7,7 +7,7 @@ const LEADING_GLYPHS = /^(?:\[ [!.] \] |[✋⏳]\uFE0F?(?=\s)|(?!(?:\p{Emoji}\uF
 
 const machineOf = (id) => (id.includes("/") ? id.split("/")[0] : null);
 // Herdr's worktree dialog makes <dir>/worktrees/<repo>/<branch> and names the space after the branch.
-const repoOf = (cwd) => /\/worktrees\/([^/]+)\//.exec(cwd ?? "")?.[1] ?? null;
+export const repoOf = (cwd) => /\/worktrees\/([^/]+)\//.exec(cwd ?? "")?.[1] ?? null;
 
 function toCard(a, pane) {
   return {
@@ -26,11 +26,11 @@ function toCard(a, pane) {
   };
 }
 
-/** Agents as cards in Herdr's order, a project's cards side by side (its main checkout first), so a status change never moves a card. */
+/** Agents (and ready-made chat cards) as cards in Herdr's order, a project's cards side by side (its main checkout first), so a status change never moves a card. */
 export function boardCards(agentList, paneList, filter) {
   const panesById = new Map(paneList.map((p) => [p.pane, p]));
-  const cards = agentList.filter((a) => filter === "all" || a.status === filter)
-    .map((a) => toCard(a, panesById.get(a.pane)));
+  const cards = agentList.map((a) => (a.chat ? a : toCard(a, panesById.get(a.pane))))
+    .filter((c) => filter === "all" || c.status === filter);
   const firstAt = new Map();
   cards.forEach((c, i) => { if (!firstAt.has(c.repo)) firstAt.set(c.repo, i); });
   return cards.map((c, i) => ({ c, i }))

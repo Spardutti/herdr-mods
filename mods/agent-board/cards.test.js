@@ -186,3 +186,13 @@ test("lastInSpace is false when card p1 is gone and only p2 is left in s1", () =
   const spaces = [{ id: "s1", tabs: [{ id: "t1" }] }];
   assert.equal(lastInSpace({ pane: "p1", space: "s1" }, spaces, [{ pane: "p2", tab: "t1" }]), false);
 });
+
+test("boardCards passes a ready-made chat card through unchanged", () => {
+  const chat = { address: "wsl/p9", pane: "wsl/p9", chat: true, status: "blocked", repo: "shop", worktree: false };
+  assert.deepEqual(boardCards([agent("w", "working"), chat], [], "all").at(-1), chat);
+});
+
+test("boardCards filters chat cards by status like agents: blocked keeps only the blocked chat", () => {
+  const chat = (address, status) => ({ address, pane: address, chat: true, status, repo: "shop", worktree: false });
+  assert.deepEqual(boardCards([chat("c1", "idle"), chat("c2", "blocked")], [], "blocked").map((c) => c.address), ["c2"]);
+});
