@@ -28,9 +28,13 @@ export function mermaidCode(block) {
   return MERMAID.exec(block)?.[1] ?? null;
 }
 
-/** The blocks of several replies in a turn, each reply split on its own, so an unclosed fence stays inside its reply. */
+// A Markdown rule: a thin line before Claude's final answer that stays inside one selectable text.
+export const MESSAGE_BREAK = "---";
+
+/** The blocks of a turn's replies, each split on its own so an unclosed fence stays inside it; one line sets off the last. */
 export function turnBlocks(texts) {
-  return texts.flatMap(splitBlocks);
+  const last = texts.length - 1;
+  return texts.flatMap((text, i) => (i && i === last ? [MESSAGE_BREAK, ...splitBlocks(text)] : splitBlocks(text)));
 }
 
 /** Blocks with each run of plain ones joined, so a selection crosses paragraphs; `at` is a group's first block index. */

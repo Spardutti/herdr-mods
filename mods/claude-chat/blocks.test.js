@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { expect } from "../../test-support/expect.js";
-import { joinPlain, mermaidCode, splitBlocks, turnBlocks } from "./blocks.js";
+import { MESSAGE_BREAK, joinPlain, mermaidCode, splitBlocks, turnBlocks } from "./blocks.js";
 
 test("two paragraphs split at the blank line", () => {
   expect(splitBlocks("First line\nstill first.\n\nSecond.")).toEqual(["First line\nstill first.", "Second."]);
@@ -53,5 +53,9 @@ test("joinPlain keeps two special blocks in a row apart", () => {
 });
 
 test("turnBlocks keeps a reply's unclosed fence from swallowing the next reply", () => {
-  expect(turnBlocks(["```js\nx()", "! ls"])).toEqual(["```js\nx()", "! ls"]);
+  expect(turnBlocks(["```js\nx()", "! ls"])).toEqual(["```js\nx()", MESSAGE_BREAK, "! ls"]);
+});
+
+test("turnBlocks puts one line only before the last message, and none for a single one", () => {
+  expect([turnBlocks(["Note one.", "Note two.", "Answer."]), turnBlocks(["Only."])]).toEqual([["Note one.", "Note two.", MESSAGE_BREAK, "Answer."], ["Only."]]);
 });
