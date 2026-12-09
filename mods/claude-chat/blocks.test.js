@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { expect } from "../../test-support/expect.js";
-import { mermaidCode, splitBlocks } from "./blocks.js";
+import { joinPlain, mermaidCode, splitBlocks, turnBlocks } from "./blocks.js";
 
 test("two paragraphs split at the blank line", () => {
   expect(splitBlocks("First line\nstill first.\n\nSecond.")).toEqual(["First line\nstill first.", "Second."]);
@@ -36,4 +36,22 @@ test("mermaidCode takes the code out of a ```mermaid block", () => {
 
 test("mermaidCode of another fenced block is null", () => {
   expect([mermaidCode("```js\nx()\n```"), mermaidCode("text ```mermaid")]).toEqual([null, null]);
+});
+
+test("a fence right under a line of text, with no blank line, gets its own block", () => {
+  expect(splitBlocks("**Today:**\n```mermaid\nA --> B\n```\nAfter it.")).toEqual(["**Today:**", "```mermaid\nA --> B\n```", "After it."]);
+});
+
+test("joinPlain joins the plain blocks between special ones and keeps each one's first index", () => {
+  const special = (text) => text.startsWith("$");
+  expect(joinPlain(["a", "b", "$ ls", "c", "d"], special)).toEqual([{ text: "a\n\nb", at: 0 }, { text: "$ ls", at: 2 }, { text: "c\n\nd", at: 3 }]);
+});
+
+test("joinPlain keeps two special blocks in a row apart", () => {
+  const special = (text) => text.startsWith("$");
+  expect(joinPlain(["$ a", "$ b"], special)).toEqual([{ text: "$ a", at: 0 }, { text: "$ b", at: 1 }]);
+});
+
+test("turnBlocks keeps a reply's unclosed fence from swallowing the next reply", () => {
+  expect(turnBlocks(["```js\nx()", "! ls"])).toEqual(["```js\nx()", "! ls"]);
 });

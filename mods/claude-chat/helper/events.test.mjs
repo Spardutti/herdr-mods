@@ -30,7 +30,7 @@ test("a full assistant record yields its text and its tool call in order", () =>
 
 test("a can_use_tool request r7 for Bash {command:'ls'} yields ask r7, tool Bash, summary 'Bash: ls'", () => {
   const record = { type: "control_request", request_id: "r7", request: { subtype: "can_use_tool", tool_name: "Bash", input: { command: "ls" } } };
-  expect(toEvents(record, new Map())).toEqual([{ t: "ask", id: "r7", tool: "Bash", summary: "Bash: ls", canAlways: false }]);
+  expect(toEvents(record, new Map())).toEqual([{ t: "ask", id: "r7", tool: "Bash", summary: "Bash: ls", canAlways: false, questions: null }]);
 });
 
 test("a control_request that is not can_use_tool yields no events", () => {
@@ -128,4 +128,10 @@ test("Claude's commands answer becomes one commands event with deliver in it", (
 
 test("a control_response for another request gives no events", () => {
   expect(toEvents({ type: "control_response", response: { request_id: "r9" } }, new Map())).toEqual([]);
+});
+
+test("an AskUserQuestion request becomes an ask with its questions", () => {
+  const q = { question: "Which way?", header: "Way", multiSelect: false, options: [{ label: "Left", description: "" }, { label: "Right", description: "" }] };
+  const [ask] = toEvents({ type: "control_request", request_id: "r1", request: { subtype: "can_use_tool", tool_name: "AskUserQuestion", input: { questions: [q] } } }, new Map());
+  expect([ask.t, ask.id, ask.questions]).toEqual(["ask", "r1", [q]]);
 });

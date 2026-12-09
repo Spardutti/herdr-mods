@@ -33,7 +33,7 @@ test("ask r7 then ask_done r7 leaves asks []", () => {
 
 test("ask_done r7 keeps the other open ask r8", () => {
   const s = run({ t: "ask", id: "r7", tool: "Bash", summary: "a" }, { t: "ask", id: "r8", tool: "Edit", summary: "b" }, { t: "ask_done", id: "r7" });
-  expect(s.asks).toEqual([{ id: "r8", tool: "Edit", summary: "b", canAlways: false }]);
+  expect(s.asks).toEqual([{ id: "r8", tool: "Edit", summary: "b", canAlways: false, questions: null }]);
 });
 
 test("busy true then busy false leaves busy false", () => {
@@ -110,4 +110,9 @@ test("Claude going idle with every agent finished clears the agents", () => {
 test("Claude going idle while an agent still runs keeps the agents", () => {
   const state = run(started("a1"), started("a2"), { t: "agent_done", id: "a1", status: "completed" }, { t: "busy", busy: false });
   expect(state.agents.map((a) => a.id)).toEqual(["a1", "a2"]);
+});
+
+test("an ask with questions keeps them", () => {
+  const q = [{ question: "Which way?", header: "", multiSelect: false, options: [] }];
+  expect(applyEvent(EMPTY, { t: "ask", id: "r1", tool: "AskUserQuestion", summary: "", questions: q }).asks[0].questions).toEqual(q);
 });

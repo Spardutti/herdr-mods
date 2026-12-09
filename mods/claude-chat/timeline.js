@@ -17,7 +17,7 @@ const APPLY = {
   tool: (s, e) => ({ ...s, rows: upsert(s.rows, { kind: "tool", id: e.id, name: e.name, summary: e.summary, edit: e.edit ?? null, result: null }) }),
   tool_result: (s, e) => ({ ...s, rows: s.rows.map((r) => (r.kind === "tool" && r.id === e.id ? { ...r, result: { text: String(e.text ?? ""), error: e.error === true } } : r)) }),
   meta: (s, { t: _t, ...facts }) => ({ ...s, meta: { ...s.meta, ...facts } }),
-  ask: (s, e) => ({ ...s, asks: [...s.asks.filter((a) => a.id !== e.id), { id: e.id, tool: e.tool, summary: e.summary, canAlways: e.canAlways === true }] }),
+  ask: (s, e) => ({ ...s, asks: [...s.asks.filter((a) => a.id !== e.id), { id: e.id, tool: e.tool, summary: e.summary, canAlways: e.canAlways === true, questions: Array.isArray(e.questions) ? e.questions : null }] }),
   ask_done: (s, e) => ({ ...s, asks: s.asks.filter((a) => a.id !== e.id) }),
   busy: (s, e) => ({ ...s, busy: e.busy === true, agents: e.busy || s.agents.some((a) => a.status === "running") ? s.agents : [] }),
   error: (s, e) => ({ ...s, error: String(e.text) }),

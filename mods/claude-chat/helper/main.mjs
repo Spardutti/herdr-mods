@@ -6,11 +6,12 @@ import { startClaude } from "./claude.mjs";
 import { toEvents } from "./events.mjs";
 import { serveOne } from "./ws.mjs";
 import { holdsChat, readLayout } from "./layout.mjs";
-import { loadHistory } from "./history.mjs";
+import { REPLAY_TURNS, loadHistory, recentHistory } from "./history.mjs";
 import { listSessions } from "./sessions.mjs";
 import { imageFiles } from "./images.mjs";
 import { remoteControlWanted } from "./remote.mjs";
 import { answerDiagram } from "./diagram.mjs";
+import { answerAsk } from "./questions.mjs";
 
 export const STATE_DIR = ".local/state/claude-chat";
 export const PANE_CHECK_MS = 30_000;
@@ -18,15 +19,9 @@ export const PING_MS = 10_000;
 const MISSES_TO_EXIT = 2;
 const CHAT_ID = /^[a-f0-9]{16}$/;
 
-function answer(msg, chat) {
-  chat.claude().answer(msg.id, msg.choice ?? (msg.allow === true ? "allow" : "deny"), chat.asks.get(msg.id));
-  chat.asks.delete(msg.id);
-  chat.emit({ t: "ask_done", id: msg.id });
-}
-
 const HANDLERS = {
   send: (msg, chat) => typeof msg.text === "string" && send(msg, chat),
-  answer: (msg, chat) => chat.asks.has(msg.id) && answer(msg, chat),
+  answer: (msg, chat) => chat.asks.has(msg.id) && answerAsk(msg, chat),
   interrupt: (_msg, chat) => interrupt(chat),
   sessions: (_msg, chat) => chat.tell({ t: "sessions", list: chat.sessions() }),
   resume: (msg, chat) => typeof msg.id === "string" && chat.resume(msg.id),
@@ -53,9 +48,9 @@ function interrupt(chat) {
   chat.asks.clear();
 }
 
-/** Sends a reconnecting chat its history, then `replayed`, so the chat knows what follows is new. */
+/** Sends a reconnecting chat its last REPLAY_TURNS turns, then `replayed`, so the chat knows what follows is new. */
 export function replayTo(send, history) {
-  history.forEach(send);
+  recentHistory(history, REPLAY_TURNS).forEach(send);
   send({ t: "replayed" });
 }
 

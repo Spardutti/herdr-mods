@@ -32,7 +32,7 @@ export const COMPOSER_KEYS = [COMPOSER, RECALL].flatMap((context) => [
   { keystroke: "down", action: RECALL_ACTIONS.down, context: `${RECALL} > Input` },
 ]);
 
-function button(id, label, { primary, onClick, t }) {
+export function button(id, label, { primary, onClick, t }) {
   return div().id(id).px(12).py(5).rounded(6).border_1().cursor_pointer().text_size(13)
     .border_color(primary ? t.accent : t.border).bg(primary ? t.accent : t.raised)
     .text_color(primary ? t.accent_foreground : t.foreground).when(primary, (el) => el.font_semibold())

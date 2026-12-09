@@ -12,7 +12,7 @@ async function openHelper(where, cx) {
   return { link: fresh, error: started.error ?? (fresh ? null : "Could not connect to the helper.") };
 }
 
-// The helper replays the whole chat on connect: it is built off screen in `replay`, so the old text stays until it is done.
+// The helper replays the chat on connect and after a resume or /clear: it is built off screen in `replay`, so the old text stays until it is done.
 function takeLink(chat, { link, error }) {
   chat.link?.close();
   Object.assign(chat, { link, heard: Date.now(), failure: error, phase: link ? "ready" : "failed", replay: EMPTY, reconnecting: false });
@@ -49,6 +49,7 @@ export async function connectChat(chat, cx) {
     chat.heard = Date.now();
     if (event.t === "ping") continue;
     if (event.t === "diagram") { saveDiagram(chat, event, cx); continue; }
+    if (event.t === "reset" && !chat.replay) chat.replay = chat.state;
     if (chat.replay) buildReplay(chat, event, cx);
     else chat.apply(event, cx);
   }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { expect } from "../../../test-support/expect.js";
-import { activeBranch, historyEvents, transcriptPath, typedText } from "./history.mjs";
+import { activeBranch, historyEvents, recentHistory, transcriptPath, typedText } from "./history.mjs";
 
 const rec = (uuid, parentUuid, type, content, extra = {}) => ({ uuid, parentUuid, type, message: { id: `m-${uuid}`, content }, ...extra });
 
@@ -41,4 +41,16 @@ test("historyEvents redraws a saved turn: your message, Claude's step and its re
     rec("4", "3", "assistant", [{ type: "text", text: "One file." }]),
   ];
   expect(historyEvents(records).map((e) => `${e.t}:${e.text ?? e.name ?? ""}`)).toEqual(["user:list files", "tool:Bash", "tool_result:a.py", "assistant:One file."]);
+});
+
+const ev = (t, text) => ({ t, text });
+
+test("recentHistory with 3 turns keeping 2 drops the first turn's rows and keeps the command list", () => {
+  const history = [ev("commands"), ev("user", "a"), ev("assistant", "A"), ev("tool", "t1"), ev("tool_result", "r1"), ev("user", "b"), ev("assistant", "B"), ev("user", "c")];
+  expect(recentHistory(history, 2).map((e) => `${e.t}:${e.text ?? ""}`)).toEqual(["commands:", "user:b", "assistant:B", "user:c"]);
+});
+
+test("recentHistory with exactly 2 turns keeping 2 keeps everything", () => {
+  const history = [ev("user", "a"), ev("assistant", "A"), ev("user", "b")];
+  expect(recentHistory(history, 2)).toEqual(history);
 });
