@@ -1,12 +1,12 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { checking, closeOverlay, exec, knownAgents, props, spaces, theme } from "herdr";
+import { checking, closeOverlay, exec, props, spaces, theme } from "herdr";
 import { MAX_ROWS, listHeight, matchProjects, parseRepos, withCreateRow } from "./projects.js";
-import { createProject, openAgent, openTerminal, openWorktree } from "./open.js";
+import { createProject, openChat, openTerminal, openWorktree } from "./open.js";
 
 const FIND = ["-c", "find ~/projects -maxdepth 4 -name .git -type d -prune 2>/dev/null"];
 
-/** Type to find a repo; Enter starts Claude there, Ctrl+Enter opens a terminal, Shift+Enter a new worktree with Claude. */
+/** Type to find a repo; Enter starts a Claude chat there, Ctrl+Enter opens a terminal, Shift+Enter a new worktree with a Claude chat. */
 export default class ProjectSearch extends View {
   init(_props, cx) {
     this.repos = null;
@@ -23,10 +23,6 @@ export default class ProjectSearch extends View {
       this.failed = !r;
       cx.notify();
     });
-    cx.spawn(async () => {
-      const list = await knownAgents({ on: "wsl" }).catch(() => []);
-      this.claude = list.find((a) => a.key === "claude" && a.installed)?.run;
-    });
   }
 
   matches() {
@@ -37,17 +33,16 @@ export default class ProjectSearch extends View {
 
   go(project, agent) {
     if (!project) return;
-    const claude = agent ? this.claude ?? ["claude"] : null;
     closeOverlay(props().overlay);
-    if (project.create) createProject(project.name, claude);
-    else if (agent) openAgent(project, spaces(), claude);
+    if (project.create) createProject(project.name, agent);
+    else if (agent) openChat(project, spaces());
     else openTerminal(project, spaces());
   }
 
   worktree(project) {
     if (!project || project.create) return;
     closeOverlay(props().overlay);
-    openWorktree(project, this.claude ?? ["claude"]);
+    openWorktree(project);
   }
 
   row(p, i, t) {

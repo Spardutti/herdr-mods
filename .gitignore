@@ -5,3 +5,4 @@ PLAN.md
 RESUME-MOD-BRIEF.md
 .line-limit-baseline
 .lint-baseline
+node_modules/

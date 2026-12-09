@@ -4,6 +4,7 @@ import { agents, closeOverlay, panes, props, theme } from "herdr";
 import { boardCards, matchCards } from "./cards.js";
 import { LABELS } from "./board.js";
 import { openChat } from "./actions.js";
+import { liveChats } from "./live.js";
 
 /** The Ctrl+P pop-up: type to filter open agents, ↑/↓ to move, Enter to open the chat. */
 export class AgentSearch {
@@ -17,7 +18,7 @@ export class AgentSearch {
   }
 
   matches() {
-    return matchCards(boardCards(agents(), panes(), "all"), this.input.value());
+    return matchCards(boardCards([...agents(), ...liveChats()], panes(), "all"), this.input.value());
   }
 
   go(card) {

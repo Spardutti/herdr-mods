@@ -63,7 +63,7 @@ export default class SystemUsage extends View {
   render() {
     const t = theme();
     return v_flex().size_full().bg(t.chrome).px(16).py(14).gap(14).text_size(13)
-      .child(div().text_size(16).font_semibold().text_color(t.foreground).child("WSL usage"))
+      .child(div().text_size(11).font_bold().text_color(t.dim).child("WSL USAGE"))
       .child(this.body(t));
   }
 }

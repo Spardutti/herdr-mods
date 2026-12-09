@@ -19,19 +19,26 @@ export function openTerminal(project, spaceList) {
   openIn(project, spaceList, {});
 }
 
-export function openAgent(project, spaceList, argv) {
-  openIn(project, spaceList, { argv });
+const chatId = () => Array.from({ length: 16 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("");
+
+// A new space is shown at once, so a tab.new without a space lands in it.
+export function openChat(project, spaceList) {
+  const space = spaceFor(project, spaceList);
+  if (!space) run("space.new", { folder: project.path, machine: "wsl" });
+  const props = { chat: chatId(), folder: project.path, machine: "wsl" };
+  run("tab.new", { name: "Claude", ...(space ? { space: space.id } : {}), mod: "claude-chat", props });
+  showWork();
 }
 
-export function openWorktree(project, argv) {
-  openOverlay({ mod: "worktree-dev", kind: "dialog", width: 460, height: 280, props: { folder: project.path, machine: "wsl", action: "new", argv } });
+export function openWorktree(project) {
+  openOverlay({ mod: "worktree-dev", kind: "dialog", width: 460, height: 280, props: { folder: project.path, machine: "wsl", action: "new", chat: true } });
 }
 
 
-export async function createProject(name, claudeArgv) {
+export async function createProject(name, withChat) {
   const r = await exec("sh", ["-c", INIT_SCRIPT, "sh", name], { on: "wsl" }).catch(() => null);
   if (r?.code !== 0) return notify({ title: `Could not create ${name}`, body: r?.stderr.trim(), level: "error" });
   const project = { name, path: r.stdout.trim() };
-  if (claudeArgv) openAgent(project, [], claudeArgv);
+  if (withChat) openChat(project, []);
   else openTerminal(project, []);
 }

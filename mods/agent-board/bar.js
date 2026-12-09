@@ -4,6 +4,7 @@ import { agents, focused, openOverlay, panes, run, setShared, shared, theme, win
 import { ORDER, boardCards, filterCounts } from "./cards.js";
 import { FILTER, LABELS as STATUS_LABELS } from "./board.js";
 import { VIEW, closeCard, openChat, showBoard } from "./actions.js";
+import { liveChats } from "./live.js";
 
 const LABELS = { all: "All", ...STATUS_LABELS };
 const stop = (_e, cx) => cx.stop_propagation();
@@ -34,7 +35,7 @@ function searchField(t) {
 }
 
 function filters(t) {
-  const counts = filterCounts(agents()), current = shared(FILTER) ?? "all";
+  const counts = filterCounts([...agents(), ...liveChats()]), current = shared(FILTER) ?? "all";
   return h_flex().gap(6).children(["all", ...ORDER].map((k) => pill(`filter-${k}`, current === k, () => setShared(FILTER, k))
     .child(div().size(8).rounded_full().bg(k === "all" ? t.muted : t[k]))
     .child(LABELS[k]).child(div().text_color(t.dim).child(String(counts[k])))));
@@ -46,7 +47,7 @@ function closeAgent(c, t) {
 }
 
 function agentStrip(t) {
-  const cards = boardCards(agents(), panes(), "all"), here = focused()?.pane;
+  const cards = boardCards([...agents(), ...liveChats()], panes(), "all"), here = focused()?.pane;
   return h_flex().flex_1().min_w(0).gap(6).overflow_hidden().children(cards.map((c) => pill(`strip-${c.address}`, c.pane === here, () => openChat(c))
     .child(div().size(10).rounded_full().bg(t[c.status] ?? t.idle)).child(div().max_w(200).truncate().child(c.project))
     .when(c.worktree, (el) => el.child(div().px(6).rounded(4).bg(t.ansi5).text_color(t.background).text_size(11).font_bold().child("⑂ WT")))
