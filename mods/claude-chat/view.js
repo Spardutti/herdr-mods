@@ -2,6 +2,7 @@ import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { topBar, turnView } from "./rows.js";
 import { askCard, composerBox } from "./composer.js";
+import { questionCard } from "./question-card.js";
 import { activityLine } from "./activity-line.js";
 import { agentsBox } from "./agents-box.js";
 import { TURNS_SHOWN, groupTurns, newestTurns } from "./turns.js";
@@ -9,6 +10,7 @@ import { statusItems } from "./statusline.js";
 import { slashMenu } from "./slash-menu.js";
 import { resumeMenu } from "./resume-menu.js";
 import { withResume } from "./resume.js";
+import { withCopy } from "./copy.js";
 import { menuKey, pickCommand, pickSession } from "./menu-keys.js";
 import { addImages, removeImage } from "./attach.js";
 import { openLink } from "./open-link.js";
@@ -31,13 +33,13 @@ function starting(t) {
 function footer(chat, t) {
   const note = (text, color) => div().text_size(13).text_color(color).child(text);
   const { state, phase } = chat;
-  chat.menu = chat.picking ? [] : chat.slash.shown(chat.input.value(), withResume(state.commands));
+  chat.menu = chat.picking ? [] : chat.slash.shown(chat.input.value(), withResume(withCopy(state.commands)));
   const picker = { sessions: state.sessions, at: chat.picker.at, now: Date.now(), onPick: (id, cx) => pickSession(chat, id, cx) };
   const copied = Date.now() - (chat.copiedAt ?? 0) < COPIED_MS;
   return v_flex().w_full().gap(10).pb(22).pt(8)
     .when(copied, (el) => el.child(div().px(10).py(3).rounded(6).bg(t.raised).text_size(12.5).text_color(t.accent).child("✓ Copied")))
     .when(state.agents.length > 0, (el) => el.child(agentsBox({ agents: state.agents, now: Date.now() }, t)))
-    .children(state.asks.map((a) => askCard(a, t, (id, choice) => chat.answer(id, choice))))
+    .children(state.asks.map((a) => (a.questions ? questionCard(a, { chat, t }) : askCard(a, t, (id, choice) => chat.answer(id, choice)))))
     .when(Boolean(state.error), (el) => el.child(note(state.error, t.blocked)))
     .when(phase !== "ready" && phase !== "starting", (el) => el.child(note(chat.failure ?? NOTE[phase], t.dim)))
     .when(chat.menu.length > 0, (el) => el.child(slashMenu({ matches: chat.menu, at: chat.slash.at, onPick: (name, cx) => pickCommand(chat, name, cx) }, t)))

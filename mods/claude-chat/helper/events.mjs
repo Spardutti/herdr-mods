@@ -2,6 +2,7 @@ import { editOf, toolResults } from "./details.mjs";
 import { metaOf } from "./meta.mjs";
 import { commandsEvent } from "./commands.mjs";
 import { systemEvents } from "./tasks.mjs";
+import { questionsOf } from "./questions.mjs";
 
 const TELLING_FIELD = ["command", "file_path", "notebook_path", "pattern", "url", "query", "description", "skill"];
 
@@ -53,7 +54,8 @@ function fromResult(record) {
 function fromControl(record) {
   const r = record.request;
   if (r?.subtype !== "can_use_tool") return [];
-  return [{ t: "ask", id: record.request_id, tool: r.tool_name, summary: toolSummary(r.tool_name, r.input), canAlways: alwaysRules(r).length > 0 }];
+  const questions = r.tool_name === "AskUserQuestion" ? questionsOf(r.input) : null;
+  return [{ t: "ask", id: record.request_id, tool: r.tool_name, summary: toolSummary(r.tool_name, r.input), canAlways: alwaysRules(r).length > 0, questions }];
 }
 
 /** The permission rules "Always allow" adds: the CLI's own suggestions, never a mode switch. */
