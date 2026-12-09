@@ -13,6 +13,7 @@ import { Recall, sentTexts } from "./recall.js";
 import { SLASH_KEYS, SlashMenu } from "./slash.js";
 import { asksResume } from "./resume.js";
 import { openPicker } from "./menu-keys.js";
+import { asksCopy, copyReply } from "./copy.js";
 import { afterEvent } from "./alert.js";
 import { warmTheme } from "./look.js";
 import { copyWanted } from "./previews.js";
@@ -124,6 +125,7 @@ export default class ClaudeChat extends View {
     const dead = linkDead(this, Date.now());
     if ((!text && !this.images.length) || (this.phase !== "ready" && !dead)) return;
     if (asksResume(text)) return openPicker(this, cx);
+    if (asksCopy(text)) return copyReply(this, cx);
     const message = { text, images: this.images.map((p) => (this.where.machine ? toWslPath(p) : p)) };
     this.input.set_value("");
     this.images = [];
