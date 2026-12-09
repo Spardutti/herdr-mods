@@ -18,18 +18,24 @@ export const PING_MS = 10_000;
 const MISSES_TO_EXIT = 2;
 const CHAT_ID = /^[a-f0-9]{16}$/;
 
+function answer(msg, chat) {
+  chat.claude().answer(msg.id, msg.choice ?? (msg.allow === true ? "allow" : "deny"), chat.asks.get(msg.id));
+  chat.asks.delete(msg.id);
+  chat.emit({ t: "ask_done", id: msg.id });
+}
+
+const HANDLERS = {
+  send: (msg, chat) => typeof msg.text === "string" && send(msg, chat),
+  answer: (msg, chat) => chat.asks.has(msg.id) && answer(msg, chat),
+  interrupt: (_msg, chat) => interrupt(chat),
+  sessions: (_msg, chat) => chat.tell({ t: "sessions", list: chat.sessions() }),
+  resume: (msg, chat) => typeof msg.id === "string" && chat.resume(msg.id),
+  diagram: (msg, chat) => answerDiagram(msg, chat.tell),
+};
+
 /** What the chat does with one message from the mod; unknown messages are ignored. */
 export function handleMessage(msg, chat) {
-  if (msg?.t === "send" && typeof msg.text === "string") return send(msg, chat);
-  if (msg?.t === "answer" && chat.asks.has(msg.id)) {
-    chat.claude().answer(msg.id, msg.choice ?? (msg.allow === true ? "allow" : "deny"), chat.asks.get(msg.id));
-    chat.asks.delete(msg.id);
-    chat.emit({ t: "ask_done", id: msg.id });
-  }
-  if (msg?.t === "interrupt") interrupt(chat);
-  if (msg?.t === "sessions") chat.tell({ t: "sessions", list: chat.sessions() });
-  if (msg?.t === "resume" && typeof msg.id === "string") chat.resume(msg.id);
-  if (msg?.t === "diagram") answerDiagram(msg, chat.tell);
+  if (Object.hasOwn(HANDLERS, msg?.t)) HANDLERS[msg.t](msg, chat);
 }
 
 function send(msg, chat) {
@@ -98,76 +104,78 @@ function savedSession(path) {
   return SESSION_ID.test(id) ? id : null;
 }
 
+function restartHistory(s, events) {
+  s.asks.clear();
+  s.texts.clear();
+  s.history.length = 0;
+  events.forEach((e) => remember(s.history, e));
+  s.server.send({ t: "reset" });
+  replayTo(s.server.send, s.history);
+}
+
+function saveSession(s, id) {
+  s.session = id;
+  writeFileSync(s.files.session, id, { mode: 0o600 });
+}
+
+// An old Claude stopped by resume still sends its last records and its exit: only the current one counts.
+function launch(s) {
+  const remoteControl = remoteControlWanted(join(homedir(), ".claude", "settings.json"));
+  const mine = startClaude({ cwd: process.cwd(), onRecord: (r) => s.proc === mine && onRecord(s, r), onExit: (e) => s.proc === mine && onExit(s, e), resume: s.session, remoteControl });
+  return mine;
+}
+
+function resume(s, id) {
+  if (!s.chat.sessions().some((x) => x.id === id)) return;
+  const old = s.proc;
+  s.proc = null;
+  old?.stop();
+  saveSession(s, id);
+  restartHistory(s, loadHistory(process.cwd(), id));
+  s.chat.claude();
+}
+
+function clear(s, oldId) {
+  s.cleared = oldId;
+  s.session = null;
+  rmSync(s.files.session, { force: true });
+  restartHistory(s, []);
+}
+
+function onRecord(s, record) {
+  if (record?.type === "conversation_reset") return clear(s, record.session_id);
+  const id = sessionToSave(record, s.session, s.cleared);
+  if (id) {
+    saveSession(s, id);
+    s.cleared = null;
+  }
+  rememberAsk(record, s.asks);
+  toEvents(record, s.texts).forEach(s.chat.emit);
+}
+
+function onExit(s, { code, stderr }) {
+  s.proc = null;
+  s.chat.emit({ t: "busy", busy: false });
+  s.chat.emit({ t: "error", text: `Claude stopped (exit ${code}). ${stderr.trim().split("\n").at(-1) ?? ""}`.trim() });
+}
+
 function newChat(server, files) {
-  const asks = new Map();
-  const texts = new Map();
-  let users = 0;
-  let proc = null;
-  const history = [];
-  let session = savedSession(files.session);
-  let cleared = null;
-  if (session) loadHistory(process.cwd(), session).forEach((e) => remember(history, e));
-  const chat = {
-    asks,
-    history,
-    emit: (event) => { remember(history, event); server.send(event); },
-    nextUserId: () => (users += 1),
+  const s = { server, files, asks: new Map(), texts: new Map(), history: [], users: 0, proc: null, session: savedSession(files.session), cleared: null };
+  if (s.session) loadHistory(process.cwd(), s.session).forEach((e) => remember(s.history, e));
+  s.chat = {
+    asks: s.asks,
+    history: s.history,
+    emit: (event) => { remember(s.history, event); server.send(event); },
+    nextUserId: () => (s.users += 1),
     tell: (event) => server.send(event),
-    claude: () => (proc ??= launch()),
-    interrupt: () => proc?.interrupt(),
-    sessions: () => listSessions(process.cwd(), session),
-    resume,
-    stop: () => { proc?.stop(); rmSync(files.entry, { force: true }); server.close(); process.exit(0); },
-    end: () => { rmSync(files.session, { force: true }); chat.stop(); },
+    claude: () => (s.proc ??= launch(s)),
+    interrupt: () => s.proc?.interrupt(),
+    sessions: () => listSessions(process.cwd(), s.session),
+    resume: (id) => resume(s, id),
+    stop: () => { s.proc?.stop(); rmSync(files.entry, { force: true }); server.close(); process.exit(0); },
+    end: () => { rmSync(files.session, { force: true }); s.chat.stop(); },
   };
-  // An old Claude stopped by resume still sends its last records and its exit: only the current one counts.
-  function launch() {
-    const remoteControl = remoteControlWanted(join(homedir(), ".claude", "settings.json"));
-    const mine = startClaude({ cwd: process.cwd(), onRecord: (r) => proc === mine && onRecord(r), onExit: (e) => proc === mine && onExit(e), resume: session, remoteControl });
-    return mine;
-  }
-  function resume(id) {
-    if (!chat.sessions().some((s) => s.id === id)) return;
-    const old = proc;
-    proc = null;
-    old?.stop();
-    session = id;
-    writeFileSync(files.session, id, { mode: 0o600 });
-    asks.clear();
-    texts.clear();
-    history.length = 0;
-    loadHistory(process.cwd(), id).forEach((e) => remember(history, e));
-    server.send({ t: "reset" });
-    replayTo(server.send, history);
-    chat.claude();
-  }
-  function clear(oldId) {
-    cleared = oldId;
-    session = null;
-    rmSync(files.session, { force: true });
-    asks.clear();
-    texts.clear();
-    history.length = 0;
-    server.send({ t: "reset" });
-    replayTo(server.send, history);
-  }
-  function onRecord(record) {
-    if (record?.type === "conversation_reset") return clear(record.session_id);
-    const id = sessionToSave(record, session, cleared);
-    if (id) {
-      session = id;
-      cleared = null;
-      writeFileSync(files.session, session, { mode: 0o600 });
-    }
-    rememberAsk(record, asks);
-    toEvents(record, texts).forEach(chat.emit);
-  }
-  function onExit({ code, stderr }) {
-    proc = null;
-    chat.emit({ t: "busy", busy: false });
-    chat.emit({ t: "error", text: `Claude stopped (exit ${code}). ${stderr.trim().split("\n").at(-1) ?? ""}`.trim() });
-  }
-  return chat;
+  return s.chat;
 }
 
 async function main(chatId) {

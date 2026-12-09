@@ -1,5 +1,5 @@
 import { View } from "gpui-kit";
-import { TextareaState, ScrollHandle } from "gpui-base";
+import { ScrollHandle } from "gpui-base";
 import { checking, exec, focused, nextCommand, notify, playSound, props, settings, setShared, theme } from "herdr";
 import { EMPTY, applyEvent } from "./timeline.js";
 import { SHARED_PREFIX, chatStatus, sharedEntry } from "./status.js";
@@ -8,19 +8,17 @@ import { CHAT_ID } from "./entry.js";
 import { connectChat, reconnect } from "./connection.js";
 import { linkDead } from "./link-dead.js";
 import { COPIED_MS, chatView } from "./view.js";
-import { COMPOSER_KEYS } from "./composer.js";
+import { COMPOSER_KEYS, newInput } from "./composer.js";
 import { Recall, sentTexts } from "./recall.js";
 import { SLASH_KEYS, SlashMenu } from "./slash.js";
 import { asksResume } from "./resume.js";
 import { openPicker } from "./menu-keys.js";
 import { afterEvent } from "./alert.js";
 import { warmTheme } from "./look.js";
-import { pasteImage } from "./attach.js";
 import { copyWanted } from "./previews.js";
 import { toWslPath } from "./images.js";
 
 const PANE_TRIES = 20;
-const INPUT_ROWS = [1, 8];
 const FOLLOW_SLACK_PX = 48;
 const CLOCK_MS = 15_000;
 // Markdown lays out a frame or two after it changes, so a scroll right away can land short.
@@ -36,23 +34,24 @@ export default class ClaudeChat extends View {
     this.follow = true;
     this.branch = null;
     this.unseen = false;
-    this.input = TextareaState.new({ placeholder: "Message Claude · Enter sends, Shift+Enter adds a line" });
-    this.input.set_auto_grow(...INPUT_ROWS);
     this.slash = new SlashMenu();
+    this.input = newInput(this);
     this.menu = [];
     this.picker = new SlashMenu();
     this.picking = false;
-    this.input.on("change", (_e, cx) => { this.slash.at = 0; cx.notify(); });
     this.recall = new Recall();
     this.images = [];
     this.previews = new Map();
     this.runs = new Map();
     this.wantPreview = new Set();
-    this.input.on("paste_other", (_e, cx) => { cx.spawn(async (cx) => pasteImage(this, cx)); });
     this.busySince = Date.now();
     cx.bind_keys([...COMPOSER_KEYS, ...SLASH_KEYS]);
     if (checking()) return;
     if (!CHAT_ID.test(p.chat ?? "") || !p.folder) return void (this.phase = "bad");
+    this.start(cx);
+  }
+
+  start(cx) {
     this.input.focus();
     cx.timer.after(600, () => this.input.focus());
     cx.spawn(async (cx) => connectChat(this, cx));

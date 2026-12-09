@@ -1,9 +1,21 @@
 import { div, image } from "gpui-kit";
-import { h_flex, v_flex, Textarea } from "gpui-base";
+import { h_flex, v_flex, Textarea, TextareaState } from "gpui-base";
 import { MONO } from "./rows.js";
 import { PROSE } from "./look.js";
 import { fileName } from "./images.js";
 import { SLASH_ACTIONS, SLASH_CONTEXT } from "./slash.js";
+import { pasteImage } from "./attach.js";
+
+const INPUT_ROWS = [1, 8];
+
+/** The chat's message box: grows to 8 rows, resets the / menu as you type, takes a pasted image. */
+export function newInput(chat) {
+  const input = TextareaState.new({ placeholder: "Message Claude · Enter sends, Shift+Enter adds a line" });
+  input.set_auto_grow(...INPUT_ROWS);
+  input.on("change", (_e, cx) => { chat.slash.at = 0; cx.notify(); });
+  input.on("paste_other", (_e, cx) => { cx.spawn(async (cx) => pasteImage(chat, cx)); });
+  return input;
+}
 
 const SEND_ACTION = "claude_chat_send";
 const STOP_ACTION = "claude_chat_stop";
