@@ -1,15 +1,14 @@
 import { exec, setShared, shared } from "herdr";
-import { daysBefore, doneSeconds, lastWork, parseRunning } from "./timer.js";
+import { daysBefore, lastWork, parseRunning } from "./timer.js";
 
 const CT = '"$HOME/.local/bin/crowdtime" "$@"';
 const KEY = "crowdtime.running";
 
 export const shownEntry = () => shared(KEY)?.entry ?? null;
-export const shownDone = () => shared(KEY)?.done ?? 0;
 
 /** `at` is when the read began, so a slow read never overwrites a newer start or stop. */
-export function publish(entry, at, done = shownDone()) {
-  if (at >= (shared(KEY)?.at ?? 0)) setShared(KEY, { entry, at, done });
+export function publish(entry, at) {
+  if (at >= (shared(KEY)?.at ?? 0)) setShared(KEY, { entry, at });
 }
 
 async function ct(args) {
@@ -24,7 +23,6 @@ export const running = async () => parseRunning(await ct(["timer", "status", "--
 export const stop = () => ct(["timer", "stop", "--json"]);
 export const start = (pick) => ct(["timer", "start", "-p", pick.project, "-t", pick.task, "--json"]);
 export const edit = (pick) => ct(["timer", "edit", "-p", pick.project, "-t", pick.task, "--json"]);
-export const todayDone = async () => doneSeconds(await json(["log", "list", "--today", "--mine"]));
 export const projects = () => json(["projects", "list"]);
 export const tasks = (projectId) => json(["tasks", "list", "-p", projectId]);
 

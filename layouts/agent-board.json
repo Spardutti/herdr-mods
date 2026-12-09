@@ -94,14 +94,6 @@
                   },
                   "floating": [
                     {
-                      "id": "crowdtime",
-                      "content": {
-                        "mod": "crowdtime"
-                      },
-                      "edge": "top",
-                      "align": "center"
-                    },
-                    {
                       "id": "todos-count",
                       "content": {
                         "mod": "todos",
@@ -155,13 +147,13 @@
                       }
                     },
                     {
-                      "id": "demo",
+                      "id": "crowdtime",
                       "type": "block",
                       "size": {
-                        "px": 96
+                        "px": 124
                       },
                       "content": {
-                        "mod": "demo-board"
+                        "mod": "crowdtime"
                       }
                     },
                     {

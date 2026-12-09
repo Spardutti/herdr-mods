@@ -13,10 +13,10 @@ export function lastWork(entries) {
   return e ? { project: e.project, task: e.task } : null;
 }
 
-/** A click stops only a timer the button shows; one it doesn't show yet is shown first. */
-export function clickAction(shown, live) {
-  if (!live) return "start";
-  return shown ? "stop" : "show";
+/** Stop stops only a timer the box shows, and Start only when none runs; otherwise the box shows the live state. */
+export function buttonAction(want, shown, live) {
+  if (want === "start") return live ? "show" : "start";
+  return live && shown ? "stop" : "show";
 }
 
 export function secondsSince(startIso, nowMs) {
@@ -25,12 +25,7 @@ export function secondsSince(startIso, nowMs) {
 
 export function clock(seconds) {
   const two = (n) => String(n).padStart(2, "0");
-  return `${Math.floor(seconds / 3600)}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
-}
-
-export function doneSeconds(entries) {
-  const hours = entries.filter((e) => !e.is_running).reduce((sum, e) => sum + Number(e.hours), 0);
-  return Math.round(hours * 3600);
+  return `${two(Math.floor(seconds / 3600))}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
 }
 
 export function daysBefore(nowMs, days) {
