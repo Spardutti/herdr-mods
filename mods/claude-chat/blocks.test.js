@@ -1,0 +1,39 @@
+import { test } from "node:test";
+import { expect } from "../../test-support/expect.js";
+import { mermaidCode, splitBlocks } from "./blocks.js";
+
+test("two paragraphs split at the blank line", () => {
+  expect(splitBlocks("First line\nstill first.\n\nSecond.")).toEqual(["First line\nstill first.", "Second."]);
+});
+
+test("a fenced code block with a blank line inside stays one block", () => {
+  expect(splitBlocks("Intro.\n\n```js\na();\n\nb();\n```\n\nAfter.")).toEqual(["Intro.", "```js\na();\n\nb();\n```", "After."]);
+});
+
+test("a tilde fence is not closed by backticks", () => {
+  expect(splitBlocks("~~~\n```\n\nx\n~~~")).toEqual(["~~~\n```\n\nx\n~~~"]);
+});
+
+test("a code block still being written keeps everything after it", () => {
+  expect(splitBlocks("Intro.\n\n```\na();\n\nb();")).toEqual(["Intro.", "```\na();\n\nb();"]);
+});
+
+test("many blank lines and blank ends give no empty blocks", () => {
+  expect(splitBlocks("\n\nA\n\n\n\nB\n\n")).toEqual(["A", "B"]);
+});
+
+test("a tight list stays one block", () => {
+  expect(splitBlocks("1. one\n2. two\n3. three")).toEqual(["1. one\n2. two\n3. three"]);
+});
+
+test("an empty answer gives no blocks", () => {
+  expect(splitBlocks("")).toEqual([]);
+});
+
+test("mermaidCode takes the code out of a ```mermaid block", () => {
+  expect(mermaidCode("```mermaid\ngraph TD\n  A --> B\n```")).toBe("graph TD\n  A --> B");
+});
+
+test("mermaidCode of another fenced block is null", () => {
+  expect([mermaidCode("```js\nx()\n```"), mermaidCode("text ```mermaid")]).toEqual([null, null]);
+});
