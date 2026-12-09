@@ -8,11 +8,12 @@ Mods for the [Herdr](https://herdr.dev) desktop app, plus two helpers for runnin
 | [`release-status`](#release-status) | What's waiting on the dev branch to go to `main`, for the space you're in. In a worktree its header shows the project and a purple **WORKTREE** pill. | any |
 | [`dev-apps`](#dev-apps) | The space's browser apps: running or not, a link, Start and Stop. | Linux or WSL spaces with systemd |
 | [`blocked-run`](#blocked-run) | Commands auto mode blocked, or Claude asked you to run, with a **Run it** button. | Linux or WSL spaces |
-| [`demo-board`](#demo-board) | A per-project board of what to show at the next demo: Claude adds steps on each PR, you approve them and take notes. | Linux or WSL spaces |
 | [`todos`](#todos) | A pop-up todo list per project, on `ctrl-shift-y`. Claude reads and writes the same lists. | Linux or WSL spaces |
-| [`crowdtime`](#crowdtime) | A floating CrowdTime timer: click to start or stop, right-click to pick the project and task. | a machine named `wsl` with the `crowdtime` CLI |
+| [`crowdtime`](#crowdtime) | A CrowdTime timer box: Start, Stop and Web buttons, right-click to pick the project and task. | a machine named `wsl` with the `crowdtime` CLI |
 | [`system-usage`](#system-usage) | WSL's CPU, RAM and swap as bars, updated every 2 seconds. | a machine named `wsl` |
 | [`agent-board`](#agent-board) | A layout of agent cards instead of the sidebar. Click one to open its chat. | any |
+| [`claude-chat`](#claude-chat) | Claude Code as a chat instead of a terminal: Markdown replies, one line per tool, **Allow** / **Deny** buttons. | a machine named `wsl` with Node and Claude Code |
+| [`diagram-view`](#diagram-view) | A chat diagram, big, with zoom and drag. | `claude-chat` |
 | [`project-search`](#project-search) | Find a repo under `~/projects` and open a terminal or Claude there, or create a new one. | a machine named `wsl` |
 | [`resume`](#resume) | Brings each Claude Code chat back after a reboot or crash. | Linux or WSL |
 | [`shutdown`](#shutdown) | Shuts WSL down 2 minutes after you close Herdr. | Windows + WSL |
@@ -120,36 +121,6 @@ Two parts, with `<repo>` the path of this clone:
 2. The `blocked-run` mod. Install it like the others and add a block for it, for example under `apps` in the column below:
    `{ "id": "commands", "type": "block", "size": { "weight": 1 }, "content": { "mod": "blocked-run" } }`
 
-## demo-board
-
-Each project can have a demo board: a private claude.ai page that lists what to show at the next demo. Claude adds steps
-each time it opens a PR. During the demo you mark each one **Approved** or **Changes asked**, and type notes (Enter after
-each). Later, ask Claude to "read the demo notes".
-
-A **DEMO** box in Herdr opens the board for the space you're in, or turns it off. A project is off until you ask Claude to
-"turn on the demo board". Boards are listed in `~/.config/demo-board/boards.tsv`, one `<project>\t<link>` line each.
-
-Three parts:
-
-1. From the root of this clone, copy the Claude side out, so switching branches here never breaks the hook. Copy again after you change it:
-
-   ```sh
-   mkdir -p ~/.claude/demo-board/claude ~/.claude/skills/demo-board
-   cp mods/demo-board/boards.js mods/demo-board/project.js mods/demo-board/reminder.js ~/.claude/demo-board/
-   cp mods/demo-board/claude/pr-hook.mjs ~/.claude/demo-board/claude/
-   cp -r mods/demo-board/claude/board ~/.claude/demo-board/
-   cp mods/demo-board/claude/SKILL.md ~/.claude/skills/demo-board/
-   ```
-
-2. A Claude Code hook that reminds Claude after `gh pr create`. Add to `~/.claude/settings.json`, next to any hooks you have:
-
-   ```json
-   "PostToolUse": [{ "matcher": "Bash", "hooks": [{ "type": "command", "command": "node ~/.claude/demo-board/claude/pr-hook.mjs", "timeout": 10 }] }]
-   ```
-
-3. The `demo-board` mod. Install it like the others (the `claude` folder can stay behind) and add a block for it:
-   `{ "id": "demo", "type": "block", "size": { "px": 96 }, "content": { "mod": "demo-board" } }`
-
 ## todos
 
 A pop-up todo list for the project you're in. Add a todo, tick it done, click its text to edit it, or × to delete it.
@@ -181,14 +152,14 @@ never overwrite each other's changes.
 
 ## crowdtime
 
-A small floating button with your CrowdTime timer: the project and the time so far, or **Start timer**, then today's total.
+A box titled **Crowdtime** with your timer: the project and the time so far, or **No timer** and `00:00:00`.
+**Start** starts a timer on the project and task of your last entry (a day with no task, like Time off, is skipped). **Stop** stops it.
 **Web** opens `https://app.crowdtime.lat` in Chrome's `Profile 1`.
-Click it to start a timer on the project and task of your last entry (a day with no task, like Time off, is skipped), and click again to stop.
-Right-click it to pick a project, then a task: a running timer moves to it, a stopped one starts on it.
-It runs `~/.local/bin/crowdtime` on `wsl`, which must be logged in. It asks CrowdTime when Herdr starts and when you click; in between it counts the time itself, so a timer you start or stop elsewhere shows after your next click.
+Right-click the box to pick a project, then a task: a running timer moves to it, a stopped one starts on it.
+It runs `~/.local/bin/crowdtime` on `wsl`, which must be logged in. It asks CrowdTime when Herdr starts and when you press Start or Stop; in between it counts the time itself, so a timer you start or stop elsewhere shows after your next press.
 
-Install it like the others and add it to your layout's `floating` list:
-`{ "id": "crowdtime", "content": { "mod": "crowdtime" }, "edge": "top", "align": "center" }`. `layouts/agent-board.json` has it.
+Install it like the others and add a block for it:
+`{ "id": "crowdtime", "type": "block", "size": { "px": 124 }, "content": { "mod": "crowdtime" } }`. `layouts/agent-board.json` has it.
 
 ## system-usage
 
@@ -203,7 +174,7 @@ Or open it as a pop-up: **System usage** in the command palette.
 
 A layout with no left sidebar. Each running agent is a card that keeps its place; its color shows **Needs you**, **Done**, **Working** or **Idle**.
 Click a card, or move to it with the arrow keys and press Enter, to open its chat with your tabs and right column. **← Board** takes you back.
-Each card has **+ Agent** (Claude Code in a new tab of that space; on a worktree card, in the repo's main checkout) and **+ Agent in worktree** (a copy of Herdr's New worktree dialog, `mods/worktree-dev`, then Claude there; a new branch starts from `dev`, else `develop`, `main` or `master`, fetched from origin first).
+Chats from [`claude-chat`](#claude-chat) show as cards too. Each card has **+ Agent** (a Claude chat in a new tab of that space; on a worktree card, in the repo's main checkout) and **+ Agent in worktree** (a copy of Herdr's New worktree dialog, `mods/worktree-dev`, then Claude there; a new branch starts from `dev`, else `develop`, `main` or `master`, fetched from origin first, then a Claude chat there).
 The bar on top filters the cards by status and holds the project search.
 A project's cards sit side by side, its main checkout first; a worktree card has a purple **WORKTREE** chip, and its pill in the top strip a purple **⑂ WT**.
 
@@ -212,11 +183,35 @@ Its `claude/merge-develop` folder is a Claude skill: copy it to `~/.claude/skill
 Install `mods/agent-board`, `mods/project-search` and `mods/worktree-dev`, then copy `layouts/agent-board.json` into `~/.config/herdr-app/layouts/`.
 Switch to it with `ctrl-shift-l`. Merge `mods/agent-board/keys.json` into yours for its keys there: `f1` goes back to the board, `ctrl-k` opens the project search, `ctrl-p` finds an open agent (type, ↑/↓, Enter), `f9` / `f10` or `alt-left` / `alt-right` open the previous / next card's chat, `f8` or `alt-down` the first one that needs you, and `alt-up` closes the open agent like its chip's ✕. Both ask first, with ←/→ to choose; in a worktree the question also offers removing the worktree. Its right column is the one from this repo's mods; change it in the layout to fit yours.
 
+## claude-chat
+
+Claude Code in a chat pane instead of a terminal. It reads like a book at night: warm dark colours of its own, Inter for text (install it on Windows from https://github.com/rsms/inter/releases) and JetBrains Mono for code, using the full width of the pane. Your replies show as bubbles and Claude's as Markdown. While Claude works, a pulsing line under its text says what it does now (`Running npm test`, `Reading main.js`) and for how many minutes; **Esc** stops it. Subagents Claude starts show in an **Agents** box above the input: each one's name, type, current step and minutes, with ✓ or ✕ once it ends, until your next message. **↑** and **↓** in an empty input bring back your earlier messages. Selecting text in a reply copies it. Web links open in the browser; a path written as code (`mods/x/main.js`, `~/notes`, `C:\x`) opens its file in the Windows app for it, or its folder in Explorer. A `! command` line in a reply shows as a card with **Run**: it runs as you in the chat's folder, shows the exit code and last lines, and sends that to Claude; **In terminal** opens a terminal tab running it instead, for a command that asks for a password or a login; **Done** sends Claude the end of that tab's screen and closes it. **Ctrl+V** a screenshot or drop image files on the chat to send up to 5 images (5 MB each) with your message. When Claude asks to use a tool, a card shows **Allow** and **Deny**. The board shows each chat as a card (**Needs you**, **Working**, **Idle**), and a chat you are not looking at, or any chat while Herdr is in the background, sends a pop-up when it needs you or finishes.
+
+A **Skip** button on a command card shrinks it to one line, for a command you ran elsewhere. A ```` ```mermaid ```` block in a reply shows as a diagram; click it to open it big in [`diagram-view`](#diagram-view). A chat shows its newest 20 turns; **Show earlier** at the top adds 20 more. With `remoteControlAtStartup` on in `~/.claude/settings.json`, each chat also shows in the Claude app on your phone.
+
+Type `/` for Claude's commands. `/resume` lists this folder's earlier chats (your name for it, else Claude's title, else your first message); ↑ ↓ and Enter open one in this chat.
+
+Ctrl+K → Enter, Ctrl+K → Shift+Enter, the board's **+ Agent** and **+ Agent in worktree** open one.
+
+A small helper runs `claude -p` in WSL, in the project folder, in auto mode, like a terminal Claude switched to it; any permission question it asks shows as a card. It talks to the pane over a local WebSocket guarded by a random token. It starts when you first open the chat's tab, and stops within a minute after you close the tab.
+
+To install it:
+
+1. Copy the helper into WSL: `mkdir -p ~/.claude/claude-chat && cp -r mods/claude-chat/helper ~/.claude/claude-chat/`.
+2. Install its diagram library at the locked versions, with install scripts off: `npm ci --prefix ~/.claude/claude-chat/helper --ignore-scripts`.
+3. Install the mod like the others, and `mods/diagram-view` with it.
+
+A chat keeps its messages through a mod reload, closing Herdr and a reboot: the helper saves the chat's Claude session and continues it with `--resume`. The helper sends a heartbeat every 10 seconds; a chat that hears nothing for 25 seconds reconnects when you click it or send a message.
+
+## diagram-view
+
+A big pop-up for a chat's diagram. Drag or scroll to move it; **Ctrl+scroll**, a trackpad pinch or **+** / **−** zoom it from 25% to 600%; **Fit** puts it back. **Esc** or **✕** closes it. [`claude-chat`](#claude-chat) opens it; it does nothing alone.
+
 ## project-search
 
 A pop-up listing every git repo under `~/projects` on the `wsl` machine (up to 4 folders deep). Type to filter.
-**Enter** or a click starts Claude Code there, **Ctrl+Enter** opens a terminal there: in the project's open space, or in a new one.
-**Shift+Enter** opens the New worktree dialog for that project (`mods/worktree-dev`); Claude starts in the new worktree.
+**Enter** or a click starts a Claude chat there ([`claude-chat`](#claude-chat)), **Ctrl+Enter** opens a terminal there: in the project's open space, or in a new one.
+**Shift+Enter** opens the New worktree dialog for that project (`mods/worktree-dev`); a Claude chat opens in the new worktree.
 Type a name no repo has, like `my-app`, and the last row is **Create my-app**: it runs `git init -b main ~/projects/my-app` and opens it the same way.
 
 ## resume
