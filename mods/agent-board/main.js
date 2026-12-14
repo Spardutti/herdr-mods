@@ -6,7 +6,6 @@ import { renderBar } from "./bar.js";
 import { renderBoard } from "./board.js";
 import { boardCards, needsYou, nextCard, prevCard } from "./cards.js";
 import { closeCard, openChat, showBoard } from "./actions.js";
-import { liveChats } from "./live.js";
 
 const PICK = {
   next: (cards) => nextCard(cards, focused()?.pane),
@@ -35,7 +34,7 @@ export default class AgentBoard extends View {
         const command = String(await nextCommand()).split(".").pop();
         if (command === "find") { openSearch(); continue; }
         if (command === "board") { showBoard(); continue; }
-        const cards = boardCards([...agents(), ...liveChats()], panes(), "all");
+        const cards = boardCards(agents(), panes(), "all");
         if (command === "close") { const here = cards.find((c) => c.pane === focused()?.pane); if (here) closeCard(here); continue; }
         const card = PICK[command]?.(cards);
         if (card) openChat(card);

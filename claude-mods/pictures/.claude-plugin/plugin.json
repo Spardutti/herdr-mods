@@ -1,0 +1,6 @@
+{
+  "name": "pictures",
+  "version": "0.1.0",
+  "description": "Shows pictures in the transcript, click to see one full screen; hides edit diffs",
+  "types": "./types/index.d.ts"
+}
