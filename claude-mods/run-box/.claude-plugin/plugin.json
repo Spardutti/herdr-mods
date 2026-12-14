@@ -1,6 +1,6 @@
 {
   "name": "run-box",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Puts each \"! command\" line Claude asks you to run in a box with a Run button that runs it",
   "types": "./types/index.d.ts"
 }

@@ -29,3 +29,19 @@ test('pressing Run twice at once runs the command once', async ($, on) => {
   expect(ran).toEqual(['bash -lc echo hi'])
   await ui.unmount()
 })
+
+test('pressing Copy puts the command on the clipboard', async ($, on) => {
+  const copied: string[] = []
+  on('ui.copy', (_, e) => {
+    copied.push(e.text)
+
+    return { value: { isCopied: true } }
+  })
+  const ui = await $.ui.mount({ ...REPLY, surface: 'terminal' })
+
+  await ui.press({ key: 'reply-1:0:copy' })
+
+  expect(copied).toEqual(['echo hi'])
+  expect((await ui.find({ key: 'reply-1:0:copy' }))?.text).toBe('✓ Copied')
+  await ui.unmount()
+})
