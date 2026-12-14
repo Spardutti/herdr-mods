@@ -19,14 +19,11 @@ export function openTerminal(project, spaceList) {
   openIn(project, spaceList, {});
 }
 
-const chatId = () => Array.from({ length: 16 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("");
-
-// A new space is shown at once, so a tab.new without a space lands in it.
 export function openChat(project, spaceList) {
   const space = spaceFor(project, spaceList);
-  if (!space) run("space.new", { folder: project.path, machine: "wsl" });
-  const props = { chat: chatId(), folder: project.path, machine: "wsl" };
-  run("tab.new", { name: "Claude", ...(space ? { space: space.id } : {}), mod: "claude-chat", props });
+  const argv = ["claude"];
+  if (space) run("tab.new", { space: space.id, folder: project.path, name: "Claude", argv });
+  else run("space.new", { folder: project.path, machine: "wsl", tab: "Claude", argv });
   showWork();
 }
 

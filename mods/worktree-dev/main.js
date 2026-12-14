@@ -6,9 +6,9 @@ import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
 import { run, props, closeOverlay, theme, spaces, panes, terminals, exec, home, appHome, readTextFile, notify, agents } from "herdr";
 import { copyLocalFiles } from "./local-files.js";
 import { choiceButtons, removeChoices } from "./remove-choices.js";
-import { keepCommand, otherAgents, otherChats } from "./keep.js";
+import { keepCommand, otherAgents } from "./keep.js";
 import { branchName } from "./branch-name.js";
-import { chatTab } from "./chat-tab.js";
+import { claudeTab } from "./chat-tab.js";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 function place(s, all = panes()) {
@@ -187,7 +187,7 @@ export default class Worktree extends View {
 
   others() {
     const { keep, space } = props() ?? {};
-    return keep ? otherAgents(keep, space, agents()) + otherChats(keep, space, { spaceList: spaces(), paneList: panes() }) : 0;
+    return keep ? otherAgents(keep, space, agents()) : 0;
   }
 
   close() {
@@ -225,7 +225,7 @@ export default class Worktree extends View {
     const p = props();
     // Leave spaces unnamed so they follow the checkout folder and nest under the repo.
     run("space.new", { folder: path, machine: this.on ?? "", tab: p.tab, argv: p.argv });
-    if (p.chat) run("tab.new", chatTab(path, this.on ?? ""));
+    if (p.chat) run("tab.new", claudeTab(path));
     if (copied) notify({ title: "Claude's skills and hooks weren't copied", body: copied, level: "warning" });
     return "";
   }

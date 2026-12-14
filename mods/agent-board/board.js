@@ -3,7 +3,6 @@ import { v_flex, h_flex } from "gpui-base";
 import { agents, panes, settings, shared, theme } from "herdr";
 import { LABELS, boardCards, emptyMessage, moveSelection } from "./cards.js";
 import { newAgent, newWorktreeAgent, openChat } from "./actions.js";
-import { liveChats } from "./live.js";
 
 export const FILTER = "agent-board.filter";
 export { LABELS } from "./cards.js";
@@ -76,13 +75,13 @@ function onKey(view, cards) {
 /** Every card in one grid that keeps its place; the status shows as color. Arrows move, Enter opens. */
 export function renderBoard(view) {
   const t = theme();
-  const cards = boardCards([...agents(), ...liveChats()], panes(), shared(FILTER) ?? "all");
+  const cards = boardCards(agents(), panes(), shared(FILTER) ?? "all");
   view.at = Math.min(view.at, Math.max(cards.length - 1, 0));
   const focused = view.handle.is_focused();
   return v_flex().id("agent-board").size_full().min_h(0).bg(t.canvas)
     .track_focus(view.handle).on_key_down(onKey(view, cards))
     .on_size_change((size) => { view.cols = Math.max(1, Math.floor((size.width / settings().zoom - 48 + 10) / CARD_STEP)); })
     .child(v_flex().id("board-scroll").flex_1().min_h(0).p(24).overflow_y_scrollbar()
-      .when(!cards.length, (el) => el.child(div().text_size(14).text_color(t.muted).child(emptyMessage(agents().length + liveChats().length, shared(FILTER) ?? "all"))))
+      .when(!cards.length, (el) => el.child(div().text_size(14).text_color(t.muted).child(emptyMessage(agents().length, shared(FILTER) ?? "all"))))
       .child(h_flex().flex_wrap().items_start().gap(10).children(cards.map((c, i) => renderCard(c, t, focused && i === view.at)))));
 }
