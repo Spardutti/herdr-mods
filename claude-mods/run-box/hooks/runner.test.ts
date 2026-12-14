@@ -10,3 +10,8 @@ test('tailOf keeps the last 8 non-empty lines, stdout before stderr', () => {
 test('tailOf strips terminal color codes', () => {
   expect(tailOf('\x1b[32mSuccessfully logged in\x1b[0m', '')).toBe('Successfully logged in')
 })
+
+test('tailOf keeps all 8 lines when the output is exactly 8 lines', () => {
+  const stdout = Array.from({ length: 8 }, (_, i) => `out ${i + 1}`).join('\n')
+  expect(tailOf(stdout, '')).toBe(stdout)
+})

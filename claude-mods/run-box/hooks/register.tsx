@@ -36,7 +36,7 @@ function runBox($: EngineInterface, e: Input, { id, command, run }: { id: string
 export const register: Register = on => {
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
     const drawn = (await next(e)) as RenderElement
-    const commands = findCommands(e.props.text ?? '')
+    const commands = e.surface === 'terminal' ? findCommands(e.props.text ?? '') : []
     if (commands.length === 0) return drawn
     const { Box } = $.ui.resolve(e)
     const all = await readRuns($)
