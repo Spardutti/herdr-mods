@@ -1,6 +1,7 @@
 import type { EngineInterface, Register, RenderElement, RenderInput } from 'claude-code'
 
 import { findCommands } from './commands'
+import { copyCommand, copyLabel } from './copier'
 import { readRuns, runCommand } from './runner'
 import type { RunState } from '../types'
 
@@ -15,8 +16,9 @@ function status($: EngineInterface, e: Input, run: RunState | undefined) {
   return <Text color={isOk ? 'text-success' : 'text-danger'}>{isOk ? '✓ done' : `✗ exit ${run.exitCode}`}</Text>
 }
 
-function runBox($: EngineInterface, e: Input, { id, command, run }: { id: string; command: string; run?: RunState }) {
+async function runBox($: EngineInterface, e: Input, { id, command, run }: { id: string; command: string; run?: RunState }) {
   const { Box, Text, Button } = $.ui.resolve(e)
+  const copied = await copyLabel($, id)
 
   return (
     <Box key={id} flexDirection="column" alignSelf="flex-start" borderStyle="round" borderColor="border" paddingX={1}>
@@ -25,7 +27,10 @@ function runBox($: EngineInterface, e: Input, { id, command, run }: { id: string
           <Text color="text-muted">$ </Text>
           <Text bold color="text-accent">{command}</Text>
         </Text>
-        {!run?.isRunning && <Button key={id} label="▶ Run" onPress={() => runCommand($, id, command)} />}
+        <Box flexDirection="column">
+          {!run?.isRunning && <Button key={id} label="▶ Run" onPress={() => runCommand($, id, command)} />}
+          <Button key={`${id}:copy`} label={copied} onPress={() => copyCommand($, id, command)} />
+        </Box>
         {status($, e, run)}
       </Box>
       {run?.tail ? <Text color="text-secondary">{run.tail}</Text> : null}
@@ -40,11 +45,13 @@ export const register: Register = on => {
     if (commands.length === 0) return drawn
     const { Box } = $.ui.resolve(e)
     const all = await readRuns($)
-    const boxes = commands.map((command, i) => {
-      const id = `${e.requestId}:${i}`
+    const boxes = await Promise.all(
+      commands.map((command, i) => {
+        const id = `${e.requestId}:${i}`
 
-      return runBox($, e, { id, command, run: all[id] })
-    })
+        return runBox($, e, { id, command, run: all[id] })
+      }),
+    )
 
     return (
       <Box flexDirection="column">
