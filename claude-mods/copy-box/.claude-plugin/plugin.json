@@ -1,0 +1,6 @@
+{
+  "name": "copy-box",
+  "version": "0.1.0",
+  "description": "Adds a Copy button under each finished code block in Claude replies",
+  "types": "./types/index.d.ts"
+}

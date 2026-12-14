@@ -3,6 +3,7 @@
   "owner": { "name": "Spardutti" },
   "plugins": [
     { "name": "pictures", "source": "./pictures" },
-    { "name": "run-box", "source": "./run-box" }
+    { "name": "run-box", "source": "./run-box" },
+    { "name": "copy-box", "source": "./copy-box" }
   ]
 }
