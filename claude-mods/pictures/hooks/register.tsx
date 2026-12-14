@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, RenderElement, RenderInput } from 'claude-code'
+import type { EngineInterface, On, Register, RenderElement, RenderInput } from 'claude-code'
 
 import { fullView, thumbs } from './cards'
 import { callPaths, picturePaths } from './paths'
@@ -40,13 +40,15 @@ async function rememberPasted($: EngineInterface, row: string, content: readonly
 // The screen names a user row by its uuid with the last 12 digits zeroed; the first 24 characters match.
 const sameRow = (uuid: string, requestId: string) => uuid.slice(0, 24) === requestId.slice(0, 24)
 
-export const register: Register = on => {
+function rememberPastes(on: On) {
   on('session.append', { door: 'prompt' }, async ($, e, next) => {
     await rememberPasted($, e.uuid, e.message.content).catch(() => undefined)
 
     return next(e)
   }).catch(($, e, next) => next(e))
+}
 
+function hideDiffs(on: On) {
   on('ui.render', { component: 'ToolResult' }, ($, e, next) => {
     const isDiff = DIFF_TOOLS.has(e.props.tool) && !e.props.isExpanded && !e.props.isErrored
     if (!isDiff) return next(e)
@@ -54,7 +56,9 @@ export const register: Register = on => {
 
     return <Box />
   })
+}
 
+function toolPictures(on: On) {
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) =>
     withThumbs($, e, { drawn: await next(e), paths: e.props.isRunning ? [] : callPaths(e.props.input, e.props.output) }),
   )
@@ -65,7 +69,9 @@ export const register: Register = on => {
 
     return withThumbs($, e, { drawn: await next(e), paths: [...new Set(paths)] })
   })
+}
 
+function messagePictures(on: On) {
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
     const drawn = ((await withTables($, e, next)) ?? (await next(e))) as RenderElement
 
@@ -78,7 +84,13 @@ export const register: Register = on => {
 
     return withThumbs($, e, { drawn: await next(e), paths: [...saved, ...picturePaths(e.props.text)] })
   })
+}
 
+export const register: Register = on => {
+  rememberPastes(on)
+  hideDiffs(on)
+  toolPictures(on)
+  messagePictures(on)
   on('ui.render', { component: 'Pane', requestId: 'picture' }, ($, e, next) =>
     e.surface === 'terminal' ? fullView($, e) : next(e),
   )

@@ -11,9 +11,14 @@ test('splitTables cuts a table out from the text around it', async () => {
   ])
 })
 
-test('splitTables pads a short row and keeps an escaped pipe in its cell', async () => {
-  const [table] = splitTables('| A | B | C |\n|:-:|---|---|\n| a \\| b |')
-  expect(table).toEqual({ kind: 'table', header: ['A', 'B', 'C'], align: ['center', 'left', 'left'], rows: [['a | b', '', '']] })
+test('splitTables pads a short row with empty cells', async () => {
+  const [table] = splitTables('| A | B | C |\n|:-:|---|---|\n| a |')
+  expect(table).toEqual({ kind: 'table', header: ['A', 'B', 'C'], align: ['center', 'left', 'left'], rows: [['a', '', '']] })
+})
+
+test('splitTables keeps an escaped pipe inside its cell', async () => {
+  const [table] = splitTables('| A | B |\n|---|---|\n| a \\| b | c |')
+  expect(table).toEqual({ kind: 'table', header: ['A', 'B'], align: ['left', 'left'], rows: [['a | b', 'c']] })
 })
 
 test('splitTables leaves a table inside a code fence as plain text', async () => {
@@ -23,4 +28,9 @@ test('splitTables leaves a table inside a code fence as plain text', async () =>
 
 test('splitTables gives text with no table back as one plain run', async () => {
   expect(splitTables('just | a pipe')).toEqual([{ kind: 'md', text: 'just | a pipe' }])
+})
+
+test('splitTables leaves a line with a pipe above a horizontal rule as plain text', async () => {
+  const text = 'Run `a | b` first\n---\nThen'
+  expect(splitTables(text)).toEqual([{ kind: 'md', text }])
 })

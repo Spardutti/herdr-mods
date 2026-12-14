@@ -5,8 +5,8 @@ type Room = { columns: number; rows: number }
 
 /** Cells for a picture of `size` pixels inside `room`, a cell twice as tall as wide. */
 export function fit({ width, height }: Size, room: Room) {
-  const maxRows = room.rows
-  let columns = room.columns
+  const maxRows = Math.min(room.rows, 255)
+  let columns = Math.min(room.columns, 255)
   let rows = Math.round((columns * height) / width / 2)
   if (rows > maxRows) {
     rows = maxRows

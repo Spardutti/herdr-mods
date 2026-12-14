@@ -31,12 +31,16 @@ async function shrink($: Engine, path: string, side: number): Promise<Pic | null
 
 /** The picture at `path` as a PNG at most `side` pixels a side, or null when it is not a readable picture. */
 export async function load($: Engine, path: string, side: number): Promise<Pic | null> {
-  const stat = path.startsWith('~') ? null : await $.fs.stat(path).catch(() => undefined)
-  if (stat === undefined || (stat && stat.kind !== 'file')) return null
-  const key = `${path}|${side}|${stat?.mtimeMs ?? ''}|${stat?.size ?? ''}`
-  if (!cache.has(key)) cache.set(key, shrink($, path, side).catch(() => null))
+  if (path.startsWith('~')) return shrink($, path, side).catch(() => null)
+  const stat = await $.fs.stat(path).catch(() => undefined)
+  if (stat?.kind !== 'file') return null
+  const key = `${path}|${side}|${stat.mtimeMs}|${stat.size}`
+  const pending = cache.get(key) ?? shrink($, path, side).catch(() => null)
+  cache.set(key, pending)
+  const pic = await pending
+  if (!pic) cache.delete(key)
 
-  return cache.get(key)!
+  return pic
 }
 
 /** Saves a pasted image's base64 bytes and answers its path, or null. */

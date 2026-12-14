@@ -10,6 +10,6 @@ test('fit caps a tall 400x1600 picture at 14 rows and narrows it to 7 columns', 
   expect(fit({ width: 400, height: 1600 }, { columns: 40, rows: 14 })).toEqual({ columns: 7, rows: 14 })
 })
 
-test('fit never answers past 255 cells a side', async () => {
-  expect(fit({ width: 4000, height: 100 }, { columns: 900, rows: 300 })).toEqual({ columns: 255, rows: 11 })
+test('fit keeps a 4000x100 banner in shape when it caps the columns at 255', async () => {
+  expect(fit({ width: 4000, height: 100 }, { columns: 900, rows: 300 })).toEqual({ columns: 255, rows: 3 })
 })

@@ -21,15 +21,21 @@ export function widths(table: Table, room: number): number[] {
   return out
 }
 
-function drawTable($: EngineInterface, e: RenderInput<'Pane', 'terminal'>, table: Table, room: number) {
+const HEADER = { bold: true, color: 'claude' } as const
+type Look = { bold?: boolean; color?: 'claude' }
+type Terminal = RenderInput<'Pane', 'terminal'>
+type Placed = { table: Table; room: number }
+
+function drawTable($: EngineInterface, e: Terminal, placed: Placed) {
+  const { table, room } = placed
   const { Box, Text } = $.ui.resolve(e)
   const cols = widths(table, room)
   const line = cols.reduce((a, b) => a + b, 0) + GAP * (cols.length - 1)
-  const row = (cells: string[], index: number, isHeader: boolean) => (
-    <Box flexDirection="row" backgroundColor={!isHeader && index % 2 === 1 ? SHADE : undefined}>
+  const row = (cells: string[], look: Look, background?: string) => (
+    <Box flexDirection="row" backgroundColor={background}>
       {cells.map((cell, i) => (
         <Box width={cols[i]} marginRight={i < cols.length - 1 ? GAP : 0} justifyContent={JUSTIFY[table.align[i] as Align]}>
-          <Text bold={isHeader} color={isHeader ? 'claude' : undefined}>{cell}</Text>
+          <Text {...look}>{cell}</Text>
         </Box>
       ))}
     </Box>
@@ -37,9 +43,9 @@ function drawTable($: EngineInterface, e: RenderInput<'Pane', 'terminal'>, table
 
   return (
     <Box flexDirection="column" marginY={1}>
-      {row(table.header, 0, true)}
+      {row(table.header, HEADER)}
       <Text dimColor>{'─'.repeat(line)}</Text>
-      {table.rows.map((cells, i) => row(cells, i, false))}
+      {table.rows.map((cells, i) => row(cells, {}, i % 2 === 1 ? SHADE : undefined))}
     </Box>
   )
 }
@@ -53,7 +59,7 @@ export async function withTables($: EngineInterface, e: RenderInput<'AssistantMe
   const room = Math.max(20, (e.viewport?.columns ?? 80) - 4)
   const [first, ...rest] = parts
   const head = first?.kind === 'md' ? await next({ ...e, props: { ...e.props, text: first.text } }) : null
-  const body = (head ? rest : parts).map(p => (p.kind === 'md' ? <Markdown text={p.text} /> : drawTable($, term, p, room)))
+  const body = (head ? rest : parts).map(p => (p.kind === 'md' ? <Markdown text={p.text} /> : drawTable($, term, { table: p, room })))
 
   return (
     <Box flexDirection="column">

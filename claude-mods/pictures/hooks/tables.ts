@@ -18,8 +18,9 @@ const alignOf = (cell: string): Align =>
 function readTable(lines: string[], at: number): { table: Table; end: number } | null {
   const head = lines[at] ?? ''
   const sep = lines[at + 1] ?? ''
-  if (!head.includes('|') || !SEPARATOR.test(sep)) return null
+  if (!head.includes('|') || !sep.includes('|') || !SEPARATOR.test(sep)) return null
   const header = cells(head)
+  if (cells(sep).length !== header.length) return null
   const width = header.length
   const fill = (row: string[]) => Array.from({ length: width }, (_, i) => row[i] ?? '')
   let end = at + 2
