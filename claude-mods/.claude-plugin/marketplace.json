@@ -1,5 +1,8 @@
 {
   "name": "herdr-claude-mods",
   "owner": { "name": "Spardutti" },
-  "plugins": [{ "name": "pictures", "source": "./pictures" }]
+  "plugins": [
+    { "name": "pictures", "source": "./pictures" },
+    { "name": "run-box", "source": "./run-box" }
+  ]
 }
