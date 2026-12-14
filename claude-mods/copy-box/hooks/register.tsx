@@ -8,7 +8,7 @@ const copies = atom({ plugin: 'copy-box', key: 'copies' } as const, {} as Copies
 const LABELS: Record<CopyResult | 'idle', string> = { idle: '⧉ Copy', copied: '✓ Copied', failed: '✗ Copy failed' }
 
 async function copy($: EngineInterface, id: string, text: string) {
-  const done = await $.ui.copy({ text, surface: 'terminal' })
+  const done = await $.ui.copy({ text, surface: 'terminal' }).catch(() => ({ isCopied: false }))
   await update($, copies, all => ({ ...all, [id]: done.isCopied ? 'copied' : 'failed' }))
 }
 

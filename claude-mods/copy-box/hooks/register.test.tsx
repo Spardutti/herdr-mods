@@ -53,3 +53,15 @@ test('a closed but empty block gets no Copy button', async $ => {
   expect(await ui.find({ type: 'Button' })).toBeUndefined()
   await ui.unmount()
 })
+
+test('a copy that throws shows Copy failed on the button', async ($, on) => {
+  on('ui.copy', () => {
+    throw new Error('clipboard gone')
+  })
+  const ui = await $.ui.mount({ ...BLOCK, props: { language: '', source: 'echo hi', isClosed: true } })
+
+  await ui.press({ key: 'copy' })
+
+  expect((await ui.find({ type: 'Button' }))?.text).toBe('✗ Copy failed')
+  await ui.unmount()
+})
